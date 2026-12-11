@@ -1,0 +1,207 @@
+{
+  "split": "test",
+  "n": 283026,
+  "actual_default_rate": 0.14886264866125373,
+  "cash_flow_reconciliation": {
+    "max_abs_gap": 0.010000000000218279,
+    "median_abs_gap": 0.0011298723993604654,
+    "recoveries_in_total_pymnt": true
+  },
+  "profit_formula": "total_pymnt - funded_amnt - collection_recovery_fee - 0.01 * total_pymnt",
+  "servicing_fee_rate": 0.01,
+  "total_servicing_fee": 38617339.02115453,
+  "benchmark_sub_grade": {
+    "auc": 0.6786579455534115,
+    "gini": 0.35731589110682305,
+    "ks": 0.2619420392116362
+  },
+  "models": {
+    "baseline": {
+      "raw": {
+        "n": 283026,
+        "default_rate": 0.14886264866125373,
+        "mean_pd": 0.13310630866043857,
+        "auc": 0.6758559187550758,
+        "gini": 0.35171183751015156,
+        "ks": 0.2539858191816609,
+        "brier": 0.12087478761194734,
+        "ece": 0.01575634000081516
+      },
+      "calibrated": {
+        "n": 283026,
+        "default_rate": 0.14886264866125373,
+        "mean_pd": 0.1374058373482672,
+        "auc": 0.6758559187550758,
+        "gini": 0.35171183751015156,
+        "ks": 0.2539858191816609,
+        "brier": 0.12074819139368885,
+        "ece": 0.011999842355716824
+      }
+    },
+    "challenger": {
+      "raw": {
+        "n": 283026,
+        "default_rate": 0.14886264866125373,
+        "mean_pd": 0.13179638030064014,
+        "auc": 0.6879305930152105,
+        "gini": 0.37586118603042107,
+        "ks": 0.2721213008033256,
+        "brier": 0.11979464007383461,
+        "ece": 0.017066268360613597
+      },
+      "calibrated": {
+        "n": 283026,
+        "default_rate": 0.14886264866125373,
+        "mean_pd": 0.13812006708295108,
+        "auc": 0.6879305930152105,
+        "gini": 0.37586118603042107,
+        "ks": 0.2721213008033256,
+        "brier": 0.11959749097244748,
+        "ece": 0.011249400594995834
+      }
+    }
+  },
+  "calibration_summary": {
+    "actual_default_rate": 0.14886264866125373,
+    "mean_calibrated_pd": {
+      "baseline": 0.1374058373482672,
+      "challenger": 0.13812006708295108
+    },
+    "mean_pd_underprediction": {
+      "baseline": 0.011456811312986537,
+      "challenger": 0.010742581578302657
+    }
+  },
+  "business": {
+    "fixed_validation_threshold": {
+      "pd_threshold": 0.12189369343609648,
+      "policy": "approve when challenger calibrated PD <= threshold",
+      "approval_rate": 0.5035403107841683,
+      "results": {
+        "loans_approved": 142515,
+        "approval_rate": 0.5035403107841683,
+        "default_rate": 0.0813177560256815,
+        "total_net_profit": 132087575.06472543,
+        "profit_per_dollar_lent": 0.06799644483861547,
+        "total_funded_amount": 1942565900.0
+      },
+      "grade_matched_at_same_approval_rate": {
+        "loans_approved": 142515,
+        "approval_rate": 0.5035403107841683,
+        "default_rate": 0.08288952040136126,
+        "total_net_profit": 115803550.60529408,
+        "profit_per_dollar_lent": 0.0599405721968948,
+        "total_funded_amount": 1931972725.0
+      }
+    },
+    "matched_volumes": {
+      "grade_a_c": {
+        "loans_approved": 239266,
+        "approval_rate": 0.8453852296255467,
+        "policies": {
+          "grade": {
+            "loans_approved": 239266,
+            "approval_rate": 0.8453852296255467,
+            "default_rate": 0.12439711450853862,
+            "total_net_profit": 177687845.8624664,
+            "profit_per_dollar_lent": 0.0576171021404463,
+            "total_funded_amount": 3083942775.0
+          },
+          "baseline": {
+            "loans_approved": 239266,
+            "approval_rate": 0.8453852296255467,
+            "default_rate": 0.12426337214648132,
+            "total_net_profit": 186531754.09802613,
+            "profit_per_dollar_lent": 0.05940122708986582,
+            "total_funded_amount": 3140200350.0
+          },
+          "challenger": {
+            "loans_approved": 239266,
+            "approval_rate": 0.8453852296255467,
+            "default_rate": 0.12179749734605,
+            "total_net_profit": 189321188.17226672,
+            "profit_per_dollar_lent": 0.061167644187173506,
+            "total_funded_amount": 3095119825.0
+          }
+        }
+      },
+      "half_volume": {
+        "loans_approved": 141513,
+        "approval_rate": 0.5,
+        "policies": {
+          "grade": {
+            "loans_approved": 141513,
+            "approval_rate": 0.5,
+            "default_rate": 0.08245885537017801,
+            "total_net_profit": 115151744.36630338,
+            "profit_per_dollar_lent": 0.059966637061165506,
+            "total_funded_amount": 1920263500.0
+          },
+          "baseline": {
+            "loans_approved": 141513,
+            "approval_rate": 0.5,
+            "default_rate": 0.08482612904821465,
+            "total_net_profit": 127854567.26660699,
+            "profit_per_dollar_lent": 0.06594413386073018,
+            "total_funded_amount": 1938831550.0
+          },
+          "challenger": {
+            "loans_approved": 141513,
+            "approval_rate": 0.5,
+            "default_rate": 0.08081236352843908,
+            "total_net_profit": 131374193.45606442,
+            "profit_per_dollar_lent": 0.06807528670614242,
+            "total_funded_amount": 1929836800.0
+          }
+        }
+      }
+    },
+    "bootstrap_profit_differences": {
+      "n_bootstrap": 1000,
+      "random_state": 42,
+      "method": "paired loan bootstrap; reselect top-ranked loans at fixed volume",
+      "volumes": {
+        "grade_a_c": {
+          "approval_rate": 0.8453852296255467,
+          "loans_approved_per_replicate": 239266,
+          "comparisons": {
+            "baseline_minus_grade": {
+              "observed_difference": 8843908.235559732,
+              "ci_95": [
+                7003093.816631962,
+                10617957.954048155
+              ]
+            },
+            "challenger_minus_baseline": {
+              "observed_difference": 2789434.074240595,
+              "ci_95": [
+                1501040.8429276533,
+                3936504.6201993604
+              ]
+            }
+          }
+        },
+        "half_volume": {
+          "approval_rate": 0.5,
+          "loans_approved_per_replicate": 141513,
+          "comparisons": {
+            "baseline_minus_grade": {
+              "observed_difference": 12702822.900303602,
+              "ci_95": [
+                11029034.801433504,
+                14435481.154813642
+              ]
+            },
+            "challenger_minus_baseline": {
+              "observed_difference": 3519626.1894574314,
+              "ci_95": [
+                2207239.120841394,
+                4838964.153156194
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

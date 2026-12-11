@@ -7,6 +7,7 @@ from credit_default.business import (
     _score_threshold_at_volume,
     _sub_grade_score,
 )
+from credit_default.business_utils import _net_profit_from_outcomes
 
 
 def test_sub_grade_scores_follow_lending_club_order():
@@ -57,3 +58,23 @@ def test_score_threshold_is_fixed_at_the_validation_volume_boundary():
     assert result["pd_threshold"] == 0.2
     assert result["loans_approved"] == 3
     assert result["validation_approval_rate"] == 0.75
+
+
+def test_net_profit_counts_servicing_fee_without_double_counting_recoveries():
+    outcomes = pd.DataFrame(
+        {
+            "funded_amnt": [100.0],
+            "total_pymnt": [120.0],
+            "total_rec_prncp": [100.0],
+            "total_rec_int": [15.0],
+            "total_rec_late_fee": [2.0],
+            "recoveries": [3.0],
+            "collection_recovery_fee": [1.0],
+        }
+    )
+
+    result = _net_profit_from_outcomes(outcomes)
+
+    assert result["cash_flow_reconciliation"]["recoveries_in_total_pymnt"] is True
+    assert result["net_profit"].iloc[0] == 17.8
+    assert result["servicing_fee"].iloc[0] == 1.2
