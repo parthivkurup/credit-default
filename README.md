@@ -46,7 +46,7 @@ All of these are set in `src/credit_default/config.py`.
 - [x] 4. LightGBM challenger with Optuna (`challenger.py`)
 - [x] 5. Calibration: reliability curve, Brier score, isotonic or Platt scaling
 - [x] 6. Explainability: SHAP global importance and individual loans
-- [ ] 7. Business layer: approval cutoff, default rate and profit vs approving by grade
+- [x] 7. Business layer: approval cutoff, default rate and profit vs approving by grade
 - [ ] 8. Drift: PSI of scores and key features, train vs test
 - [ ] 9. Final test-set evaluation, run once
 
@@ -69,6 +69,53 @@ preferred unless isotonic improves 5-fold out-of-fold Brier by more than 1e-4.
 Neither model cleared that bar (gaps under 1e-5), so both use Platt, which
 preserves ranking exactly. Assess the saved calibrators on the untouched test
 split in step 9.
+
+### Business policy
+
+Net profit includes the 1% servicing fee on `total_pymnt`, collection recovery
+fees, and funded principal; `total_pymnt` already includes recoveries. At the
+81.71% approval volume of Lending Club grades A–C, default rates are 11.45%
+for the grade policy, 11.17% for the baseline, and 10.89% for the challenger.
+Their net profits are $133.7M, $142.6M, and $143.0M:
+
+| Policy at 81.71% approval | Default rate | Net profit |
+|---|---:|---:|
+| Lending Club grade | 11.45% | $133.7M |
+| Logistic baseline | 11.17% | $142.6M |
+| LightGBM challenger | 10.89% | $143.0M |
+
+The baseline beats grades by $8.84M (+6.6%); its paired 1,000-resample loan
+bootstrap 95% interval is $7.62M to $10.12M. The challenger's $0.46M gain over
+the baseline has an interval of -$0.47M to $1.53M, which includes zero. At
+50% approval, net profits are $83.1M for grades, $93.2M for the baseline, and
+$95.7M for the challenger. In the 10%-increment sweep, profit per dollar lent
+peaks at 50% for the baseline (8.48 cents) and challenger (8.72 cents); the
+grade policy peaks at 70% (7.83 cents). Approving everyone yields 7.73 cents
+per dollar. At 50% volume, the bootstrap interval for challenger minus
+baseline is $1.37M to $3.45M. These intervals are conditional on the fitted
+validation scores; model-fitting and tuning uncertainty are not included.
+
+The total-profit-maximizing challenger cutoff is about 0.378 and approves
+99.06% of validation loans. Net profit is only $0.41M higher than approving
+everyone, so at Lending Club's fixed prices and before funding costs,
+maximizing total profit does not produce a meaningful cutoff. The model's
+potential value is in selecting better loans at a constrained approval volume,
+not in this near-all-loans threshold. The cutoff is a mechanical validation
+result, not a recommended operating policy.
+
+For step 9, use the challenger's calibrated validation PD threshold for 50%
+approval, saved as `challenger_50pct_validation_cutoff.pd_threshold` in
+`reports/business_val.json` (0.121894). Apply this same threshold to test
+scores (`PD <= threshold`); do not rerank test loans or retune the threshold to
+force 50% test approval. Report the resulting test approval rate so any
+validation-to-test drift remains visible.
+
+These are retrospective comparisons among loans Lending Club already
+approved, so rejected-applicant outcomes and reject inference are unavailable.
+Profit excludes time value of money and funding costs, and is not annualized.
+Validation informed model selection; treat the estimates as development
+results and reserve the 2015 test vintage (14.9% default rate) for the final
+comparison in step 9.
 
 ### Explainability
 

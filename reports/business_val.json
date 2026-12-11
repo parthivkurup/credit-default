@@ -1,0 +1,437 @@
+{
+  "n": 162570,
+  "actual_default_rate": 0.13726394783785445,
+  "cash_flow_reconciliation": {
+    "max_abs_gap": 0.010000000000218279,
+    "median_abs_gap": 2.3781994968885556e-06,
+    "recoveries_in_total_pymnt": true
+  },
+  "profit_formula": "total_pymnt - funded_amnt - collection_recovery_fee - 0.01 * total_pymnt",
+  "servicing_fee_rate": 0.01,
+  "total_servicing_fee": 22300973.696463734,
+  "mean_net_profit_per_loan": {
+    "fully_paid": 1830.9448666276871,
+    "charged_off": -4418.212858622277
+  },
+  "policy_sweep": {
+    "target_approval_rates": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0
+    ],
+    "policies": {
+      "grade": [
+        {
+          "target_approval_rate": 0.1,
+          "loans_approved": 16257,
+          "approval_rate": 0.1,
+          "default_rate": 0.03813741772774805,
+          "total_net_profit": 14130841.530281361,
+          "profit_per_dollar_lent": 0.06051366762088009,
+          "total_funded_amount": 233514875.0
+        },
+        {
+          "target_approval_rate": 0.2,
+          "loans_approved": 32514,
+          "approval_rate": 0.2,
+          "default_rate": 0.05170080580672941,
+          "total_net_profit": 30491627.656757765,
+          "profit_per_dollar_lent": 0.06492431027300027,
+          "total_funded_amount": 469648850.0
+        },
+        {
+          "target_approval_rate": 0.3,
+          "loans_approved": 48771,
+          "approval_rate": 0.3,
+          "default_rate": 0.06235262758606549,
+          "total_net_profit": 46957774.91016218,
+          "profit_per_dollar_lent": 0.0685016250361411,
+          "total_funded_amount": 685498700.0
+        },
+        {
+          "target_approval_rate": 0.4,
+          "loans_approved": 65028,
+          "approval_rate": 0.4,
+          "default_rate": 0.07281478747616411,
+          "total_net_profit": 64521716.616637655,
+          "profit_per_dollar_lent": 0.07218344221856335,
+          "total_funded_amount": 893857575.0
+        },
+        {
+          "target_approval_rate": 0.5,
+          "loans_approved": 81285,
+          "approval_rate": 0.5,
+          "default_rate": 0.08140493325951897,
+          "total_net_profit": 83088916.59291083,
+          "profit_per_dollar_lent": 0.07581496881822238,
+          "total_funded_amount": 1095943425.0
+        },
+        {
+          "target_approval_rate": 0.6,
+          "loans_approved": 97542,
+          "approval_rate": 0.6,
+          "default_rate": 0.09173484242685202,
+          "total_net_profit": 99411140.77407354,
+          "profit_per_dollar_lent": 0.0769875624222092,
+          "total_funded_amount": 1291262350.0
+        },
+        {
+          "target_approval_rate": 0.7,
+          "loans_approved": 113799,
+          "approval_rate": 0.7,
+          "default_rate": 0.10174957600681904,
+          "total_net_profit": 116276195.9283083,
+          "profit_per_dollar_lent": 0.07825910593436906,
+          "total_funded_amount": 1485784875.0
+        },
+        {
+          "target_approval_rate": 0.8,
+          "loans_approved": 130056,
+          "approval_rate": 0.8,
+          "default_rate": 0.11260533923848189,
+          "total_net_profit": 131447122.58144236,
+          "profit_per_dollar_lent": 0.07816993694526926,
+          "total_funded_amount": 1681555950.0
+        },
+        {
+          "target_approval_rate": 0.9,
+          "loans_approved": 146313,
+          "approval_rate": 0.9,
+          "default_rate": 0.1238167490243519,
+          "total_net_profit": 145852712.61200726,
+          "profit_per_dollar_lent": 0.07805471499615232,
+          "total_funded_amount": 1868595800.0
+        },
+        {
+          "target_approval_rate": 1.0,
+          "loans_approved": 162570,
+          "approval_rate": 1.0,
+          "default_rate": 0.13726394783785445,
+          "total_net_profit": 158206752.32871017,
+          "profit_per_dollar_lent": 0.07732336334391686,
+          "total_funded_amount": 2046040750.0
+        }
+      ],
+      "baseline": [
+        {
+          "target_approval_rate": 0.1,
+          "loans_approved": 16257,
+          "approval_rate": 0.1,
+          "default_rate": 0.03906009718890324,
+          "total_net_profit": 17753380.14364819,
+          "profit_per_dollar_lent": 0.07739749000273974,
+          "total_funded_amount": 229379275.0
+        },
+        {
+          "target_approval_rate": 0.2,
+          "loans_approved": 32514,
+          "approval_rate": 0.2,
+          "default_rate": 0.05210063357322999,
+          "total_net_profit": 36735904.50511055,
+          "profit_per_dollar_lent": 0.08069718920523035,
+          "total_funded_amount": 455231525.0
+        },
+        {
+          "target_approval_rate": 0.3,
+          "loans_approved": 48771,
+          "approval_rate": 0.3,
+          "default_rate": 0.062086075741731764,
+          "total_net_profit": 56037640.66564046,
+          "profit_per_dollar_lent": 0.08298093063483968,
+          "total_funded_amount": 675307450.0
+        },
+        {
+          "target_approval_rate": 0.4,
+          "loans_approved": 65028,
+          "approval_rate": 0.4,
+          "default_rate": 0.07126161038321954,
+          "total_net_profit": 75205988.78560117,
+          "profit_per_dollar_lent": 0.08456320556687558,
+          "total_funded_amount": 889346475.0
+        },
+        {
+          "target_approval_rate": 0.5,
+          "loans_approved": 81285,
+          "approval_rate": 0.5,
+          "default_rate": 0.08083902319001046,
+          "total_net_profit": 93200033.00255083,
+          "profit_per_dollar_lent": 0.08483744293988837,
+          "total_funded_amount": 1098571925.0
+        },
+        {
+          "target_approval_rate": 0.6,
+          "loans_approved": 97542,
+          "approval_rate": 0.6,
+          "default_rate": 0.08978696356441328,
+          "total_net_profit": 110493721.06049046,
+          "profit_per_dollar_lent": 0.08483663484810622,
+          "total_funded_amount": 1302429325.0
+        },
+        {
+          "target_approval_rate": 0.7,
+          "loans_approved": 113799,
+          "approval_rate": 0.7,
+          "default_rate": 0.09900789989367217,
+          "total_net_profit": 126418716.79789275,
+          "profit_per_dollar_lent": 0.08423711582693857,
+          "total_funded_amount": 1500748400.0
+        },
+        {
+          "target_approval_rate": 0.8,
+          "loans_approved": 130056,
+          "approval_rate": 0.8,
+          "default_rate": 0.10979116688195854,
+          "total_net_profit": 140141539.40916163,
+          "profit_per_dollar_lent": 0.08274027014523175,
+          "total_funded_amount": 1693752500.0
+        },
+        {
+          "target_approval_rate": 0.9,
+          "loans_approved": 146313,
+          "approval_rate": 0.9,
+          "default_rate": 0.12171167292038301,
+          "total_net_profit": 151805262.96898907,
+          "profit_per_dollar_lent": 0.08080967043639266,
+          "total_funded_amount": 1878553175.0
+        },
+        {
+          "target_approval_rate": 1.0,
+          "loans_approved": 162570,
+          "approval_rate": 1.0,
+          "default_rate": 0.13726394783785445,
+          "total_net_profit": 158206752.32871017,
+          "profit_per_dollar_lent": 0.07732336334391686,
+          "total_funded_amount": 2046040750.0
+        }
+      ],
+      "challenger": [
+        {
+          "target_approval_rate": 0.1,
+          "loans_approved": 16257,
+          "approval_rate": 0.1,
+          "default_rate": 0.03155563757150766,
+          "total_net_profit": 19006614.883845247,
+          "profit_per_dollar_lent": 0.07736643851379608,
+          "total_funded_amount": 245670025.0
+        },
+        {
+          "target_approval_rate": 0.2,
+          "loans_approved": 32514,
+          "approval_rate": 0.2,
+          "default_rate": 0.04450390600971889,
+          "total_net_profit": 39163847.40027295,
+          "profit_per_dollar_lent": 0.08254870738445992,
+          "total_funded_amount": 474433200.0
+        },
+        {
+          "target_approval_rate": 0.3,
+          "loans_approved": 48771,
+          "approval_rate": 0.3,
+          "default_rate": 0.05544278362141437,
+          "total_net_profit": 58479033.45303008,
+          "profit_per_dollar_lent": 0.08479618430153528,
+          "total_funded_amount": 689642275.0
+        },
+        {
+          "target_approval_rate": 0.4,
+          "loans_approved": 65028,
+          "approval_rate": 0.4,
+          "default_rate": 0.06500276803838347,
+          "total_net_profit": 77368862.05947253,
+          "profit_per_dollar_lent": 0.0863376566881869,
+          "total_funded_amount": 896119550.0
+        },
+        {
+          "target_approval_rate": 0.5,
+          "loans_approved": 81285,
+          "approval_rate": 0.5,
+          "default_rate": 0.07402349757027742,
+          "total_net_profit": 95650732.61572784,
+          "profit_per_dollar_lent": 0.08723260719460382,
+          "total_funded_amount": 1096502050.0
+        },
+        {
+          "target_approval_rate": 0.6,
+          "loans_approved": 97542,
+          "approval_rate": 0.6,
+          "default_rate": 0.08409710688728958,
+          "total_net_profit": 112555016.02842936,
+          "profit_per_dollar_lent": 0.08712793156626929,
+          "total_funded_amount": 1291836200.0
+        },
+        {
+          "target_approval_rate": 0.7,
+          "loans_approved": 113799,
+          "approval_rate": 0.7,
+          "default_rate": 0.09487781087707273,
+          "total_net_profit": 127604568.60999902,
+          "profit_per_dollar_lent": 0.08603931526214975,
+          "total_funded_amount": 1483096050.0
+        },
+        {
+          "target_approval_rate": 0.8,
+          "loans_approved": 130056,
+          "approval_rate": 0.8,
+          "default_rate": 0.10659254474995386,
+          "total_net_profit": 141012480.54352045,
+          "profit_per_dollar_lent": 0.08442678377093248,
+          "total_funded_amount": 1670233950.0
+        },
+        {
+          "target_approval_rate": 0.9,
+          "loans_approved": 146313,
+          "approval_rate": 0.9,
+          "default_rate": 0.1198594793353974,
+          "total_net_profit": 151982192.36159962,
+          "profit_per_dollar_lent": 0.08188171595568108,
+          "total_funded_amount": 1856118800.0
+        },
+        {
+          "target_approval_rate": 1.0,
+          "loans_approved": 162570,
+          "approval_rate": 1.0,
+          "default_rate": 0.13726394783785445,
+          "total_net_profit": 158206752.32871017,
+          "profit_per_dollar_lent": 0.07732336334391686,
+          "total_funded_amount": 2046040750.0
+        }
+      ]
+    }
+  },
+  "matched_volume": {
+    "reference_policy": "approve grades A through C",
+    "loans_approved": 132835,
+    "approval_rate": 0.8170941748170019,
+    "policies": {
+      "grade": {
+        "loans_approved": 132835,
+        "approval_rate": 0.8170941748170019,
+        "default_rate": 0.11448789852072119,
+        "total_net_profit": 133745107.42488763,
+        "profit_per_dollar_lent": 0.07806014774824867,
+        "total_funded_amount": 1713359650.0
+      },
+      "baseline": {
+        "loans_approved": 132835,
+        "approval_rate": 0.8170941748170019,
+        "default_rate": 0.11166484736703429,
+        "total_net_profit": 142582977.97029516,
+        "profit_per_dollar_lent": 0.08259442686384984,
+        "total_funded_amount": 1726302650.0
+      },
+      "challenger": {
+        "loans_approved": 132835,
+        "approval_rate": 0.8170941748170019,
+        "default_rate": 0.10884932434975722,
+        "total_net_profit": 143040736.69571096,
+        "profit_per_dollar_lent": 0.08406196358292232,
+        "total_funded_amount": 1701610700.0
+      }
+    }
+  },
+  "profit_per_dollar_lent_peaks": {
+    "grade": {
+      "target_approval_rate": 0.7,
+      "loans_approved": 113799,
+      "approval_rate": 0.7,
+      "default_rate": 0.10174957600681904,
+      "total_net_profit": 116276195.9283083,
+      "profit_per_dollar_lent": 0.07825910593436906,
+      "total_funded_amount": 1485784875.0
+    },
+    "baseline": {
+      "target_approval_rate": 0.5,
+      "loans_approved": 81285,
+      "approval_rate": 0.5,
+      "default_rate": 0.08083902319001046,
+      "total_net_profit": 93200033.00255083,
+      "profit_per_dollar_lent": 0.08483744293988837,
+      "total_funded_amount": 1098571925.0
+    },
+    "challenger": {
+      "target_approval_rate": 0.5,
+      "loans_approved": 81285,
+      "approval_rate": 0.5,
+      "default_rate": 0.07402349757027742,
+      "total_net_profit": 95650732.61572784,
+      "profit_per_dollar_lent": 0.08723260719460382,
+      "total_funded_amount": 1096502050.0
+    }
+  },
+  "bootstrap_profit_differences": {
+    "n_bootstrap": 1000,
+    "random_state": 42,
+    "method": "paired loan bootstrap; reselect top-ranked loans at fixed volume",
+    "volumes": {
+      "grade_a_c_matched": {
+        "approval_rate": 0.8170941748170019,
+        "loans_approved_per_replicate": 132835,
+        "comparisons": {
+          "baseline_minus_grade": {
+            "observed_difference": 8837870.545407534,
+            "ci_95": [
+              7618048.099713043,
+              10120668.835203893
+            ]
+          },
+          "challenger_minus_baseline": {
+            "observed_difference": 457758.72541579604,
+            "ci_95": [
+              -474000.4589187741,
+              1534769.68569398
+            ]
+          }
+        }
+      },
+      "half_volume": {
+        "approval_rate": 0.5,
+        "loans_approved_per_replicate": 81285,
+        "comparisons": {
+          "baseline_minus_grade": {
+            "observed_difference": 10111116.409639984,
+            "ci_95": [
+              8858114.809212983,
+              11488448.85672753
+            ]
+          },
+          "challenger_minus_baseline": {
+            "observed_difference": 2450699.613177061,
+            "ci_95": [
+              1369632.2851958403,
+              3452692.207258967
+            ]
+          }
+        }
+      }
+    }
+  },
+  "challenger_profit_maximizing_cutoff": {
+    "pd_threshold": 0.37824571531788376,
+    "loans_approved": 161037,
+    "approval_rate": 0.9905702159069939,
+    "default_rate": 0.13490688475319337,
+    "total_net_profit": 158619263.79166904,
+    "profit_per_dollar_lent": 0.07825758968399592,
+    "total_funded_amount": 2026886650.0
+  },
+  "challenger_50pct_validation_cutoff": {
+    "target_approval_rate": 0.5,
+    "pd_threshold": 0.12189369343609648,
+    "loans_approved": 81285,
+    "validation_approval_rate": 0.5
+  },
+  "limitations": [
+    "All loans were approved by Lending Club; rejected-applicant outcomes are unavailable.",
+    "Policies keep Lending Club interest rates fixed and do not reprice loans.",
+    "Profit excludes time value of money and funding costs.",
+    "Profit per dollar lent is a loan-life return, not an annualized return.",
+    "The cutoff is optimized on 2014 validation data and may be too loose for 2015."
+  ]
+}
