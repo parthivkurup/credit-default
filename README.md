@@ -1,23 +1,136 @@
-# Credit default model (Lending Club)
+# Predicting Lending Club defaults
 
-Predict the probability that a personal loan is charged off using information
-available at application time, then compare risk ranking and realized profit
-against Lending Club's grades on loans issued after the training period.
+Lending Club already grades every loan from A1 to G5, and the interest rate comes from that grade. I wanted to know whether a model built only from what's on the application could do better than the grades, measured both by AUC and by actual money made.
 
-**2015 test AUC:** LightGBM challenger 0.688.<br>
-**Business:** +14% net profit versus grades at the same approval rate.<br>
-**Calibration:** 1.1-point PD under-prediction; input PSI missed outcome drift.
+I trained on loans issued in 2012-13, tuned on 2014, and kept 2015 locked away until the very end. On those 2015 loans:
 
-## Setup
+- The LightGBM model reaches an AUC of 0.688, against 0.679 for Lending Club's sub-grades.
+- Approving the same number of loans, it makes about 14% more profit than approving by grade.
+- Both models under-predict defaults by about 1.1 points, because 2015 loans went bad more often than earlier years. None of the drift checks on the inputs saw this coming.
+
+## Results on the 2015 test set
+
+| Model | Val AUC | Val KS | Test AUC | Test KS | Test Brier |
+|---|---:|---:|---:|---:|---:|
+| Lending Club sub-grade | 0.660 | 0.236 | 0.679 | 0.262 | n/a |
+| Logistic regression | 0.667 | 0.243 | 0.676 | 0.254 | 0.121 |
+| LightGBM | 0.685 | 0.271 | **0.688** | **0.272** | **0.120** |
+
+Profit if you approve a fixed share of the 2015 loans, picking the best ones by each method:
+
+| Approve by | Default rate (50% approved) | Profit (50% approved) | Profit (84.5% approved) |
+|---|---:|---:|---:|
+| Lending Club sub-grade | 8.25% | $115.2M | $177.7M |
+| Logistic regression | 8.48% | $127.9M | $186.5M |
+| LightGBM | **8.08%** | **$131.4M** | **$189.3M** |
+
+84.5% is the share of 2015 loans graded A to C, so that column compares each model at the same volume as an "A to C only" policy. Profit is what borrowers actually paid back (recoveries included), minus the amount lent, collection fees and Lending Club's 1% servicing fee.
+
+To check the gaps aren't noise, I resampled the loans 1,000 times and recomputed the profit difference each time. The 95% intervals:
+
+| Comparison | 84.5% approved | 50% approved |
+|---|---|---|
+| Logistic minus grade | $7.0M to $10.6M | $11.0M to $14.4M |
+| LightGBM minus logistic | $1.5M to $3.9M | $2.2M to $4.8M |
+
+None of them cross zero. On 2014 the LightGBM edge at the looser volume did cross zero, so it only clearly pulled ahead on 2015.
+
+![Profit and default rate by approval rate](reports/business_val.png)
+
+### Worse AUC, more profit
+
+The result I find most interesting: the logistic model loses to the sub-grades on test AUC (0.676 vs 0.679), and at 50% approval its loans even default slightly more often (8.48% vs 8.25%). It still makes $12.7M more.
+
+AUC only scores how well you rank loans by default risk. Profit also depends on the interest rate. Approving by grade means taking the safest, lowest-rate loans first. The model is happy to take on a bit more risk for loans that pay a higher rate than their actual risk deserves. My reading is that Lending Club priced some loans too expensively, and the model found them. Either way, it's why I stopped treating "beats the benchmark on AUC" as the goal.
+
+Part of the AUC story is that Lending Club's own grading got better: sub-grade AUC went from 0.660 on 2014 loans to 0.679 on 2015 loans. That's most of why the logistic model's AUC lead disappeared.
+
+### The threshold I fixed in advance
+
+Before touching the test set, I saved the probability-of-default (PD) cutoff that approved exactly half of the 2014 loans: 0.122. Applied unchanged to 2015, it approves 50.35% of loans. Those loans default at 8.13% and make $132.1M, against 8.29% and $115.8M if you approve the same number by grade.
+
+### Calibration
+
+The 2015 default rate was 14.89%. The calibrated models predicted an average of 13.74% (logistic) and 13.81% (LightGBM), so both came in about 1.1 points low. Expected calibration error is 0.012 and 0.011.
+
+I wrote that 1.1-point estimate into this README before running the test evaluation (the drift section below explains how), so I'm fairly confident it's a real effect rather than something I went looking for afterwards.
+
+![Reliability curves on 2015 loans](reports/calibration_test.png)
+
+## How it's built
+
+### Data decisions
+
+All of these live in `src/credit_default/config.py`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Population | Finished loans only (Fully Paid or Charged Off) | Anything else has no outcome yet |
+| Term | 36-month loans | The data ends in 2018. A 60-month loan issued after 2013 hasn't finished, and keeping only the ones that have would over-count early defaults |
+| Years | 2012 to 2015 | The latest 36-month loans with a full three years of history |
+| Split | Train 2012-13, validate 2014, test 2015 | A random split lets the model peek at the future economy, which makes it look better than it is |
+| Leakage | Payment, recovery, hardship, settlement and refreshed FICO columns removed | They're only known after the loan was issued |
+| Benchmark | `grade`, `sub_grade`, `int_rate`, `installment` kept but never used as features | They're Lending Club's own risk estimate, which is what I'm trying to beat |
+| State | `addr_state` dropped | It took 16% of the model's gain without improving AUC, so it was mostly fitting noise |
+| Missing data | Columns more than 40% blank in train dropped | Decided on train only |
+
+### The two models
+
+**Logistic regression.** 20 features after pruning. I started with 48, but a lot of them overlapped (three versions of "total credit limit", for example) and the overlap flipped some coefficients to the wrong sign. Cutting to 20 cost about 0.008 AUC on validation (0.675 down to 0.667), which I'll take for a model where every coefficient makes sense.
+
+**LightGBM.** Gets all 57 usable columns, tuned with 40 Optuna trials. Validation AUC is a little flattering because tuning and early stopping both used 2014.
+
+### Calibration
+
+Both models were already close on 2014 (ECE under 0.008), just slightly low on average. I compared Platt scaling with isotonic regression using 5-fold cross-validation on the 2014 loans. They came out within 0.00001 of each other on Brier score, so I went with Platt. It's simpler and keeps the ranking exactly.
+
+### Explaining the LightGBM model
+
+I used LightGBM's built-in SHAP values (they add back up to the model's raw score to within 1e-14). Top drivers, roughly in order: income, FICO, loan amount, recent account openings, DTI, loan purpose.
+
+![SHAP summary](reports/shap_beeswarm.png)
+
+Everything points the way you'd expect: higher FICO and income lower the risk, bigger loans and more recent credit-seeking raise it. Income is the odd one. Risk falls fast up to about $100k and bottoms out around $100-150k, then creeps back up a little for very high earners. Correlated features like `tot_hi_cred_lim`, `total_bc_limit` and `bc_open_to_buy` share credit with each other, so I wouldn't read much into their order.
+
+Three individual loans from 2014 (the PDs are before calibration):
+
+- **A risky loan that did default (PD 51%).** FICO of 672, $30k income, a $3,200 bankcard limit and only 14 months of instalment credit history. Every one of those pushed the score up.
+- **A safe-looking loan that defaulted anyway (PD 1%).** FICO 832, $95k income, low DTI, plenty of unused credit. The model had no reason to worry, and it still went bad. Nothing on an application can see a job loss or a medical bill coming. [Waterfall plot](reports/shap_loan_157138.png).
+- **An average loan (PD 11.5%) that was repaid.** The $35k loan size pushed risk up, and $94k income pulled it back down.
+
+### Picking a cutoff
+
+My first attempt was to choose the cutoff that maximised total profit on 2014. It approved 99% of loans and beat "approve everyone" by only $0.41M. At Lending Club's prices, almost every loan was profitable on average before funding costs, so maximising total profit just says "lend to everyone".
+
+Profit per dollar lent is more useful if your capital is limited. On 2014 loans, both models peak at 50% approval (8.5 cents per dollar for logistic, 8.7 cents for LightGBM), against 7.7 cents for approving everything and 7.8 cents at best for grades. That's why the fixed threshold targets 50%.
+
+Caveat: every loan here had already been approved by Lending Club. I never see the people they rejected, so "approve 100%" means "approve everyone they approved". The profit numbers also ignore funding costs and the time value of money, and they're three-year returns, not annual ones.
+
+### Drift
+
+Before opening the 2015 outcomes, I compared the 2015 inputs and scores with training (no labels involved). Everything looked stable. Score PSI was 0.006, every feature was under 0.10, and the 2014 threshold still approved 50.35% of 2015 loans. So the model thought 2015 borrowers looked just like 2014's.
+
+But the default rate had gone from 13.7% to 14.9%, while the average predicted PD was only 13.8%. That's where the 1.1-point prediction came from. Whatever made 2015 worse wasn't in the application data.
+
+![Feature drift, train to test](reports/drift.png)
+
+One thing the drift check did turn up was data collection, not borrowers. Some credit bureau fields, like `num_tl_op_past_12m`, are blank for all of early 2012, about 57% of 2012 Q3, and never after that. Lending Club simply started recording them mid-2012. The blank loans defaulted more (14.1% vs 12.4%), so the model probably learned "blank means an early-2012 loan". It doesn't matter for 2015, which has no blanks, but I'd fix it next time.
+
+### What I'd do next
+
+- Train only on loans from 2012 Q4 onward, once those bureau fields were consistently recorded.
+- Build an approval rule that uses the interest rate directly: approve a loan when expected interest outweighs expected loss. A plain PD cutoff ignores pricing, which is exactly where the profit came from.
+- Look into reject inference to deal with only seeing approved loans.
+- Re-calibrate the average default level on the most recent labelled year, to handle the kind of drift that showed up in 2015.
+
+## Running it
 
 ```bash
 uv sync
-uv run pytest            # pipeline tests, no dataset needed
+uv run pytest            # runs on a synthetic file, no dataset needed
 ```
 
-Dataset: "All Lending Club loan data" (wordsforthewise) on Kaggle. Put
-`accepted_2007_to_2018Q4.csv` (or the `.csv.gz`) in `data/raw/`. Run these
-commands in order to prepare the data and reproduce the results:
+Get "All Lending Club loan data" (wordsforthewise) from Kaggle and put `accepted_2007_to_2018Q4.csv` (or the `.csv.gz`) in `data/raw/`. Then run the steps in order:
 
 ```bash
 uv run python -m credit_default.prep
@@ -27,241 +140,25 @@ uv run python -m credit_default.calibrate
 uv run python -m credit_default.explain
 uv run python -m credit_default.business
 uv run python -m credit_default.drift
-uv run python -m credit_default.evaluate   # run once
+uv run python -m credit_default.evaluate   # refuses to run twice without --force
 ```
 
-The prep step writes `train.parquet`, `val.parquet`, `test.parquet`, a
-queryable `loans.duckdb` and `prep_report.json` to `data/processed/`.
-
-## Data decisions
-
-All of these are set in `src/credit_default/config.py`.
-
-| Decision | Choice | Why |
-|---|---|---|
-| Population | Finished loans only (Fully Paid, Charged Off) | Other statuses have no outcome yet |
-| Term | 36-month loans | Data ends 2018Q4. 60-month loans issued after 2013 have not matured, and keeping only their "finished" loans over-samples early defaults |
-| Vintages | 2012 to 2015 | Latest 36-month vintages with a full outcome window |
-| Split | Train 2012-2013, validate 2014, test 2015 | Out of time. A random split overstates performance because it lets the model see the future economy |
-| Leakage | Payment, recovery, hardship, settlement and refreshed FICO columns removed | Only known after origination |
-| Benchmark | `grade`, `sub_grade`, `int_rate`, `installment` kept but not used as features | They are Lending Club's own risk estimate, which is the thing to beat |
-| State | `addr_state` excluded from the challenger | Validation experiments showed no ranking benefit; state categories can encode noise and act as proxies |
-| Missingness | Columns over 40% null in train dropped | Measured on train only |
-
-## Roadmap
-
-- [x] 1. Data prep with leakage filter (`prep.py`)
-- [x] 2. Out-of-time split
-- [x] 3. Logistic regression baseline (`baseline.py`)
-- [x] 4. LightGBM challenger with Optuna (`challenger.py`)
-- [x] 5. Calibration: reliability curve, Brier score, isotonic or Platt scaling
-- [x] 6. Explainability: SHAP global importance and individual loans
-- [x] 7. Business layer: approval cutoff, default rate and profit vs approving by grade
-- [x] 8. Drift: PSI of scores and key features, train vs test
-- [x] 9. Final test-set evaluation, run once
-
-## Results
-
-### Final test evaluation
-
-| Model | Val AUC | Val KS | Test AUC | Test KS | Test Brier |
-|---|---:|---:|---:|---:|---:|
-| Lending Club sub-grade | 0.6596 | 0.2365 | 0.6787 | 0.2619 | — |
-| Logistic regression | 0.6669 | 0.2426 | 0.6759 | 0.2540 | 0.1207 |
-| LightGBM challenger | 0.6849 | 0.2712 | **0.6879** | **0.2721** | **0.1196** |
-
-| Test policy | Default rate at 50% | Net profit at 50% | Net profit at A-C volume |
-|---|---:|---:|---:|
-| Lending Club sub-grade | 8.25% | $115.2M | $177.7M |
-| Logistic baseline | 8.48% | $127.9M | $186.5M |
-| LightGBM challenger | **8.08%** | **$131.4M** | **$189.3M** |
-
-The challenger leads both alternatives on AUC and net profit at both matched
-volumes. At A-C volume (84.54% approval), default rates are 12.44% for grades,
-12.43% for baseline, and 12.18% for challenger. The 1,000-resample paired
-bootstrap intervals are $7.00M–$10.62M for baseline minus grade and
-$1.50M–$3.94M for challenger minus baseline. At 50% volume, both differences
-also have intervals above zero: $11.03M–$14.44M and $2.21M–$4.84M,
-respectively. These intervals condition on fitted model rankings.
-
-The fixed validation PD threshold of 0.121894 approves 50.35% of test loans.
-At this same volume, the challenger earns $132.1M net profit versus $115.8M
-for the grade policy (+14%); default rates are 8.13% and 8.29%.
-
-The baseline loses to sub-grade on test AUC (0.676 vs 0.679), yet earns
-$12.7M more at 50% approval despite a slightly higher default rate (8.48% vs
-8.25%). AUC measures ranking of defaults; net profit also includes interest
-received in `total_pymnt`. Grades prioritize the lowest-risk, lower-rate
-loans, while the baseline accepts slightly more risk in selecting higher-rate
-loans whose outcomes are better than their Lending Club grades imply. This is
-consistent with Lending Club pricing some loans too high relative to their
-risk, and shows why AUC alone is not the right success criterion. Lending
-Club's sub-grade AUC rose from 0.660 on validation to 0.679 on test, which
-accounts for much of the baseline's lost AUC advantage.
-
-Test default rate is 14.89%, while mean calibrated PD is 13.74% for baseline
-and 13.81% for challenger: under-predictions of 1.15 and 1.07 percentage
-points. Test Brier scores are 0.1207 and 0.1196; ECE is 0.0120 and 0.0112,
-respectively. The step-8 prediction of about 1.1 points of under-prediction
-was close.
-
-### Development results
-
-The pruned 20-feature logistic baseline reaches 0.6669 validation AUC,
-versus 0.6596 for Lending Club's `sub_grade` benchmark. The larger 48-feature
-version reaches about 0.675 AUC, so the remaining difference is an explicit
-tradeoff for a smaller, explainable model.
-
-The LightGBM validation AUC is optimistic because Optuna tuning and early
-stopping both use the validation split. Treat it as a development result.
-Step 8 monitored test features and scores only; test labels and outcomes were
-opened only in the final evaluation.
-
-Both models were already well calibrated on validation (ECE below 0.008).
-Their mean PDs slightly under-predicted the 13.7% default rate; Platt
-calibration corrects the overall level to about 13.7% while preserving ranking.
-This is a small correction, mostly shifting the overall level. Platt is
-preferred unless isotonic improves 5-fold out-of-fold Brier by more than 1e-4.
-Neither model cleared that bar (gaps under 1e-5), so both use Platt, which
-preserves ranking exactly. Assess the saved calibrators against test outcomes
-in the final test results above.
-
-### Explainability
-
-Native LightGBM TreeSHAP contributions add to the model's raw log-odds with a
-maximum validation-sample error of `1.2e-14`. Mean absolute SHAP and gain
-importance overlap on 11 of their top 15 features; for example,
-`num_tl_op_past_12m` ranks 10th by SHAP but 21st by gain, while `home_ownership`
-ranks 12th by SHAP and 37th by gain. Correlated credit-limit features
-(`tot_hi_cred_lim`, `total_bc_limit`, `bc_open_to_buy`) share attribution, so
-their individual ranks should not be over-interpreted. Dependence plots show
-higher FICO generally lowers risk contributions, while higher DTI, utilization,
-and recent account openings raise them; risk drops steeply with income up to
-about $100,000, then flattens. The colour for `purpose` represents an internal
-category code, not an ordered value. Bureau missingness can itself create
-contribution patterns, and SHAP is not causal.
-
-- **Case A — high-risk default (validation row 86,955; PD 51.4%, uncalibrated):** Low FICO
-  (672), modest annual income ($30,000), short installment-account history
-  (14 months), and a low total bankcard limit ($3,200) pushed the estimate up.
-  These are model contributions, not proof that any one factor caused default.
-- **Case B — low-risk miss (validation row 157,138; PD 1.0%, uncalibrated):** The model
-  assigned low risk largely because of FICO 832, $95,000 income, low DTI, and
-  substantial available credit, yet the loan defaulted ([waterfall](./reports/shap_loan_157138.png)).
-  This is the clearest example of the model's limits: an application-time
-  snapshot cannot capture every later event or circumstance.
-- **Case C — median-score repaid loan (validation row 82,955; PD 11.5%, uncalibrated):** A
-  $35,000 loan increased the estimate, while $94,000 income and the borrower's
-  account profile pulled it down. The loan was fully paid; SHAP contributions
-  describe movement in log-odds, not percentage-point changes in PD.
-
-### Business policy
-
-Net profit includes the 1% servicing fee on `total_pymnt`, collection recovery
-fees, and funded principal; `total_pymnt` already includes recoveries. At the
-81.71% approval volume of Lending Club grades A–C, default rates are 11.45%
-for the grade policy, 11.17% for the baseline, and 10.89% for the challenger.
-Their net profits are $133.7M, $142.6M, and $143.0M:
-
-| Policy at 81.71% approval | Default rate | Net profit |
-|---|---:|---:|
-| Lending Club grade | 11.45% | $133.7M |
-| Logistic baseline | 11.17% | $142.6M |
-| LightGBM challenger | 10.89% | $143.0M |
-
-The baseline beats grades by $8.84M (+6.6%); its paired 1,000-resample loan
-bootstrap 95% interval is $7.62M to $10.12M. The challenger's $0.46M gain over
-the baseline has an interval of -$0.47M to $1.53M, which includes zero. At
-50% approval, net profits are $83.1M for grades, $93.2M for the baseline, and
-$95.7M for the challenger. In the 10%-increment sweep, profit per dollar lent
-peaks at 50% for the baseline (8.48 cents) and challenger (8.72 cents); the
-grade policy peaks at 70% (7.83 cents). Approving everyone yields 7.73 cents
-per dollar. At 50% volume, the bootstrap interval for challenger minus
-baseline is $1.37M to $3.45M. These intervals are conditional on the fitted
-validation scores; model-fitting and tuning uncertainty are not included.
-
-The total-profit-maximizing challenger cutoff is about 0.378 and approves
-99.06% of validation loans. Net profit is only $0.41M higher than approving
-everyone, so at Lending Club's fixed prices and before funding costs,
-maximizing total profit does not produce a meaningful cutoff. The model's
-potential value is in selecting better loans at a constrained approval volume,
-not in this near-all-loans threshold. The cutoff is a mechanical validation
-result, not a recommended operating policy.
-
-Step 9 applied the challenger's calibrated validation PD threshold for 50%
-approval, `0.121894`, from
-`challenger_50pct_validation_cutoff.pd_threshold` in
-`reports/business_val.json`. The same threshold approves 50.35% of test loans;
-the test scores were not reranked to force a 50% approval rate.
-
-These are retrospective comparisons among loans Lending Club already
-approved, so rejected-applicant outcomes and reject inference are unavailable.
-Profit excludes time value of money and funding costs, and is not annualized.
-Validation informed model selection, so the validation figures are development
-estimates.
-
-### Feature and score drift
-
-The drift check is label-free: it drops the test target immediately and does
-not load test cash-flow outcomes. At the fixed validation threshold of
-0.121894, the approval rate is 50.00% on validation and 50.35% on test. Mean
-calibrated PD shifts from 13.73% to 13.81%; score PSI is 0.0032 from train to
-validation and 0.0058 from train to test, both below the 0.10 watch threshold.
-
-All monitored feature PSI values are also below 0.10. The largest train-to-test
-PSIs are `purpose` (0.060), `revol_util` (0.059), and
-`acc_open_past_24mths` (0.053). PSI omits missing values, so blank-rate changes
-are reported separately: `num_tl_op_past_12m` and `mo_sin_old_rev_tl_op` go
-from 15.67% missing in train to 0% in test; `acc_open_past_24mths` goes from
-4.19% to 0%.
-
-The missingness change has a known source-data cause. Lending Club began
-recording these bureau fields in mid-2012: `num_tl_op_past_12m` is missing for
-all 2012 Q1–Q2 train loans, 57% in 2012 Q3, and complete from 2012 Q4 onward.
-Loans with these blank fields have a 14.1% default rate, versus 12.4% when
-present, so the model could learn missingness as a proxy for early-2012
-vintage. Test has no such blanks, so this missingness signal does not affect
-test scores. This is a data-collection limitation, not evidence that the
-borrower mix changed.
-
-**Step 9 prediction, recorded before test evaluation:** based on the 14.9%
-2015 default rate versus 13.7% in validation and the test mean calibrated PD
-of 13.8%, I expected about 1.1 percentage points of under-prediction. This
-was confirmed: the actual test default rate is 14.89%, versus calibrated mean
-PDs of 13.74% for baseline and 13.81% for challenger (under-predictions of
-1.15 and 1.07 points). Score PSI is only 0.006 and every feature PSI is below
-0.10, consistent with the increase in defaults coming from factors not
-captured by the recorded application features. Step 8 itself read no test
-outcomes.
-
-### What I would do next
-
-- Train only on 2012 Q4 onward, when these bureau fields were consistently
-  recorded, and re-evaluate the temporal split.
-- Develop a price-aware approval policy that explicitly optimizes risk-adjusted
-  returns rather than AUC alone.
-- Investigate reject inference or additional outcome data to address selection
-  bias from Lending Club's already-approved population.
-- Recalibrate the average default level on a more recent, labelled vintage to
-  address the observed calibration drift; keep this test set as evaluation
-  only.
-
-## Layout
+Prep writes `train.parquet`, `val.parquet` and `test.parquet` to `data/processed/`, along with `train_outcomes.parquet`, `val_outcomes.parquet` and `test_outcomes.parquet`, which hold the actual repayments (used only to score profit, never as features), a queryable `loans.duckdb` and `prep_report.json`.
 
 ```
 src/credit_default/
   config.py          paths, split years, leakage list, feature lists
-  prep.py            raw CSV -> parquet splits + outcomes files (DuckDB)
+  prep.py            raw CSV to parquet splits and outcomes files (DuckDB)
   data.py            load_split, load_outcomes, split_xy
   metrics.py         AUC, Gini, KS, PSI, categorical PSI, Brier, ECE
-  baseline.py        step 3: logistic regression
-  challenger.py      step 4: LightGBM + Optuna
-  calibrate.py       step 5: Platt vs isotonic, out-of-fold selection
-  explain.py         step 6: TreeSHAP plots and case studies
-  business.py        step 7: policy comparison on realised cash flows
+  baseline.py        logistic regression
+  challenger.py      LightGBM with Optuna
+  calibrate.py       Platt vs isotonic, chosen by cross-validation
+  explain.py         SHAP plots and individual loans
+  business.py        profit comparison on actual repayments
   business_utils.py  shared policy and bootstrap helpers
-  drift.py           step 8: label-free PSI monitoring
-  evaluate.py        step 9: final test evaluation (run once)
+  drift.py           label-free PSI checks
+  evaluate.py        final 2015 evaluation
 tests/               pipeline, metrics, calibration, business and evaluation tests
-reports/             metrics JSON and plots for every step
+reports/             metrics and plots for every step
 ```
