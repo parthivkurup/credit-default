@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 import numpy as np
+import pandas as pd
 from sklearn.metrics import brier_score_loss, roc_auc_score, roc_curve
 
 
@@ -36,6 +39,35 @@ def psi(expected, actual, bins: int = 10) -> float:
     a = np.histogram(actual, edges)[0] / len(actual)
     e, a = np.clip(e, 1e-6, None), np.clip(a, 1e-6, None)
     return float(np.sum((a - e) * np.log(a / e)))
+
+
+def psi_categorical(expected, actual) -> float:
+    """Population stability index for categorical values, including nulls."""
+    expected = np.asarray(expected, dtype=object).ravel()
+    actual = np.asarray(actual, dtype=object).ravel()
+    if len(expected) == 0 or len(actual) == 0:
+        raise ValueError("expected and actual must not be empty")
+
+    missing = object()
+
+    def normalized(values):
+        return [missing if pd.isna(value) else value for value in values]
+
+    expected_values = normalized(expected)
+    actual_values = normalized(actual)
+    expected_counts = Counter(expected_values)
+    actual_counts = Counter(actual_values)
+    categories = list(expected_counts)
+    categories.extend(
+        category for category in actual_counts if category not in expected_counts
+    )
+    expected_shares = np.array(
+        [max(expected_counts[category] / len(expected_values), 1e-6) for category in categories]
+    )
+    actual_shares = np.array(
+        [max(actual_counts[category] / len(actual_values), 1e-6) for category in categories]
+    )
+    return float(np.sum((actual_shares - expected_shares) * np.log(actual_shares / expected_shares)))
 
 
 def expected_calibration_error(y_true, y_score, bins: int = 10) -> float:

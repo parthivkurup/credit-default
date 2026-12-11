@@ -1,0 +1,159 @@
+{
+  "label_free": true,
+  "test_target_used": false,
+  "test_outcomes_loaded": false,
+  "n_by_split": {
+    "train": 143892,
+    "val": 162570,
+    "test": 283026
+  },
+  "score_drift": {
+    "mean_calibrated_pd": {
+      "train": 0.13336690603019,
+      "val": 0.13726709381028895,
+      "test": 0.13812006708295108
+    },
+    "psi_train_val": 0.003204347976652653,
+    "psi_train_test": 0.00584661103185804
+  },
+  "fixed_validation_threshold": {
+    "source": "business_val.json:challenger_50pct_validation_cutoff",
+    "pd_threshold": 0.12189369343609648,
+    "approval_rate_by_split": {
+      "train": 0.5218080226836794,
+      "val": 0.5,
+      "test": 0.5035403107841683
+    }
+  },
+  "top_features_by_mean_abs_shap": [
+    "annual_inc",
+    "fico",
+    "loan_amnt",
+    "acc_open_past_24mths",
+    "dti",
+    "purpose",
+    "mths_since_recent_bc",
+    "mths_since_recent_inq",
+    "bc_open_to_buy",
+    "num_tl_op_past_12m",
+    "total_bc_limit",
+    "home_ownership",
+    "revol_util",
+    "inq_last_6mths",
+    "mo_sin_old_rev_tl_op"
+  ],
+  "feature_drift_train_test": {
+    "annual_inc": {
+      "type": "numeric",
+      "psi_train_test": 0.009646552344334659,
+      "train_missing_rate": 0.0,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": 0.0
+    },
+    "fico": {
+      "type": "numeric",
+      "psi_train_test": 0.032448728175054835,
+      "train_missing_rate": 0.0,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": 0.0
+    },
+    "loan_amnt": {
+      "type": "numeric",
+      "psi_train_test": 0.02276579127550809,
+      "train_missing_rate": 0.0,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": 0.0
+    },
+    "acc_open_past_24mths": {
+      "type": "numeric",
+      "psi_train_test": 0.052608825227059425,
+      "train_missing_rate": 0.041871681538931976,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": -0.041871681538931976
+    },
+    "dti": {
+      "type": "numeric",
+      "psi_train_test": 0.048794130165248875,
+      "train_missing_rate": 0.0,
+      "test_missing_rate": 7.06648859115417e-06,
+      "missing_rate_change": 7.06648859115417e-06
+    },
+    "purpose": {
+      "type": "categorical",
+      "psi_train_test": 0.06006121844095643,
+      "train_missing_rate": 0.0,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": 0.0
+    },
+    "mths_since_recent_bc": {
+      "type": "numeric",
+      "psi_train_test": 0.01324065339076328,
+      "train_missing_rate": 0.04930781419397882,
+      "test_missing_rate": 0.009628090705447557,
+      "missing_rate_change": -0.03967972348853126
+    },
+    "mths_since_recent_inq": {
+      "type": "numeric",
+      "psi_train_test": 0.005955577989121836,
+      "train_missing_rate": 0.1543101770772524,
+      "test_missing_rate": 0.1103820850381237,
+      "missing_rate_change": -0.04392809203912869
+    },
+    "bc_open_to_buy": {
+      "type": "numeric",
+      "psi_train_test": 0.016829073626782785,
+      "train_missing_rate": 0.0503780613237706,
+      "test_missing_rate": 0.01000968108936988,
+      "missing_rate_change": -0.04036838023440072
+    },
+    "num_tl_op_past_12m": {
+      "type": "numeric",
+      "psi_train_test": 0.0474696221222894,
+      "train_missing_rate": 0.15671475829094042,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": -0.15671475829094042
+    },
+    "total_bc_limit": {
+      "type": "numeric",
+      "psi_train_test": 0.01129228810824243,
+      "train_missing_rate": 0.041871681538931976,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": -0.041871681538931976
+    },
+    "home_ownership": {
+      "type": "categorical",
+      "psi_train_test": 0.011398349706484782,
+      "train_missing_rate": 0.0,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": 0.0
+    },
+    "revol_util": {
+      "type": "numeric",
+      "psi_train_test": 0.05920140179781969,
+      "train_missing_rate": 0.0006741166986350874,
+      "test_missing_rate": 0.0004451887812427127,
+      "missing_rate_change": -0.0002289279173923747
+    },
+    "inq_last_6mths": {
+      "type": "numeric",
+      "psi_train_test": 0.04806817564932766,
+      "train_missing_rate": 0.0,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": 0.0
+    },
+    "mo_sin_old_rev_tl_op": {
+      "type": "numeric",
+      "psi_train_test": 0.029197468557760328,
+      "train_missing_rate": 0.15672170794762738,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": -0.15672170794762738
+    },
+    "grade": {
+      "type": "categorical",
+      "psi_train_test": 0.037597509316636815,
+      "train_missing_rate": 0.0,
+      "test_missing_rate": 0.0,
+      "missing_rate_change": 0.0
+    }
+  }
+}

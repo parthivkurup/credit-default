@@ -33,6 +33,20 @@ def test_psi():
     assert metrics.psi(a, a) == pytest.approx(0, abs=1e-9)
 
 
+def test_psi_categorical_includes_missing_and_unseen_categories():
+    expected = ["A", "A", "B", None]
+    same = ["A", "A", "B", np.nan]
+    shifted = ["A", "B", "B", "C"]
+
+    assert metrics.psi_categorical(expected, same) == pytest.approx(0)
+    assert metrics.psi_categorical(expected, shifted) > 0.25
+
+
+def test_psi_categorical_rejects_empty_inputs():
+    with pytest.raises(ValueError, match="must not be empty"):
+        metrics.psi_categorical([], ["A"])
+
+
 def test_evaluate_keys():
     y = np.array([0, 0, 1, 1])
     out = metrics.evaluate(y, np.array([0.1, 0.2, 0.7, 0.9]))
