@@ -53,6 +53,11 @@ All of these are set in `src/credit_default/config.py`.
 
 To be filled in after step 9.
 
+The readably pruned 20-feature logistic baseline reaches 0.6669 validation AUC,
+versus 0.6596 for Lending Club's `sub_grade` benchmark. The larger 48-feature
+version reaches about 0.675 AUC, so the remaining difference is an explicit
+tradeoff for a smaller, explainable model.
+
 | Model | Val AUC | Val KS | Test AUC | Test KS | Test Brier |
 |---|---|---|---|---|---|
 | Lending Club sub_grade | | | | | |
