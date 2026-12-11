@@ -35,14 +35,15 @@ All of these are set in `src/credit_default/config.py`.
 | Split | Train 2012-2013, validate 2014, test 2015 | Out of time. A random split overstates performance because it lets the model see the future economy |
 | Leakage | Payment, recovery, hardship, settlement and refreshed FICO columns removed | Only known after origination |
 | Benchmark | `grade`, `sub_grade`, `int_rate`, `installment` kept but not used as features | They are Lending Club's own risk estimate, which is the thing to beat |
+| State | `addr_state` excluded from the challenger | Validation experiments showed no ranking benefit; state categories can encode noise and act as proxies |
 | Missingness | Columns over 40% null in train dropped | Measured on train only |
 
 ## Roadmap
 
 - [x] 1. Data prep with leakage filter (`prep.py`)
 - [x] 2. Out-of-time split
-- [ ] 3. Logistic regression baseline (`baseline.py`)
-- [ ] 4. LightGBM challenger with Optuna (`challenger.py`)
+- [x] 3. Logistic regression baseline (`baseline.py`)
+- [x] 4. LightGBM challenger with Optuna (`challenger.py`)
 - [ ] 5. Calibration: reliability curve, Brier score, isotonic or Platt scaling
 - [ ] 6. Explainability: SHAP global importance and individual loans
 - [ ] 7. Business layer: approval cutoff, default rate and profit vs approving by grade
@@ -51,18 +52,20 @@ All of these are set in `src/credit_default/config.py`.
 
 ## Results
 
-To be filled in after step 9.
-
-The readably pruned 20-feature logistic baseline reaches 0.6669 validation AUC,
+The pruned 20-feature logistic baseline reaches 0.6669 validation AUC,
 versus 0.6596 for Lending Club's `sub_grade` benchmark. The larger 48-feature
 version reaches about 0.675 AUC, so the remaining difference is an explicit
 tradeoff for a smaller, explainable model.
 
+The LightGBM validation AUC is optimistic because Optuna tuning and early
+stopping both use the validation split. Treat it as a development result; the
+untouched test split is reserved for the final model comparison in step 9.
+
 | Model | Val AUC | Val KS | Test AUC | Test KS | Test Brier |
 |---|---|---|---|---|---|
-| Lending Club sub_grade | | | | | |
-| Logistic regression | | | | | |
-| LightGBM | | | | | |
+| Lending Club sub_grade | 0.6596 | 0.2365 | | | |
+| Logistic regression | 0.6669 | 0.2426 | | | |
+| LightGBM | 0.6849 | 0.2712 | | | |
 
 ## Layout
 
