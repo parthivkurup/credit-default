@@ -38,6 +38,34 @@ def psi(expected, actual, bins: int = 10) -> float:
     return float(np.sum((a - e) * np.log(a / e)))
 
 
+def expected_calibration_error(y_true, y_score, bins: int = 10) -> float:
+    """Weighted absolute PD/default-rate gap across quantile bins."""
+    y_true = np.asarray(y_true, dtype=float)
+    y_score = np.asarray(y_score, dtype=float)
+    if y_true.ndim != 1 or y_score.ndim != 1 or len(y_true) != len(y_score):
+        raise ValueError("y_true and y_score must be one-dimensional arrays of equal length")
+    if len(y_true) == 0:
+        raise ValueError("y_true and y_score must not be empty")
+    if bins < 1:
+        raise ValueError("bins must be at least 1")
+    if not np.isfinite(y_true).all() or not np.isfinite(y_score).all():
+        raise ValueError("y_true and y_score must contain only finite values")
+    if ((y_score < 0) | (y_score > 1)).any():
+        raise ValueError("y_score values must be probabilities between 0 and 1")
+
+    edges = np.quantile(y_score, np.linspace(0, 1, bins + 1))
+    assignments = np.searchsorted(edges[1:-1], y_score, side="right")
+    counts = np.bincount(assignments, minlength=bins)
+    weighted_gap = 0.0
+    for bin_index, count in enumerate(counts):
+        if count:
+            mask = assignments == bin_index
+            weighted_gap += count / len(y_true) * abs(
+                np.mean(y_score[mask]) - np.mean(y_true[mask])
+            )
+    return float(weighted_gap)
+
+
 def evaluate(y_true, y_score) -> dict[str, float]:
     return {
         "n": int(len(y_true)),

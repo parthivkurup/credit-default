@@ -38,3 +38,15 @@ def test_evaluate_keys():
     out = metrics.evaluate(y, np.array([0.1, 0.2, 0.7, 0.9]))
     assert set(out) == {"n", "default_rate", "mean_pd", "auc", "gini", "ks", "brier"}
     assert out["default_rate"] == 0.5
+
+
+def test_expected_calibration_error_weights_quantile_bins():
+    y_true = np.array([0, 0, 1, 1])
+    y_score = np.array([0.1, 0.2, 0.8, 0.9])
+
+    assert metrics.expected_calibration_error(y_true, y_score, bins=2) == pytest.approx(0.15)
+
+
+def test_expected_calibration_error_rejects_non_probability_scores():
+    with pytest.raises(ValueError, match="probabilities"):
+        metrics.expected_calibration_error([0, 1], [-0.1, 1.1])

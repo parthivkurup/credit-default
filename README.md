@@ -44,7 +44,7 @@ All of these are set in `src/credit_default/config.py`.
 - [x] 2. Out-of-time split
 - [x] 3. Logistic regression baseline (`baseline.py`)
 - [x] 4. LightGBM challenger with Optuna (`challenger.py`)
-- [ ] 5. Calibration: reliability curve, Brier score, isotonic or Platt scaling
+- [x] 5. Calibration: reliability curve, Brier score, isotonic or Platt scaling
 - [ ] 6. Explainability: SHAP global importance and individual loans
 - [ ] 7. Business layer: approval cutoff, default rate and profit vs approving by grade
 - [ ] 8. Drift: PSI of scores and key features, train vs test
@@ -60,6 +60,15 @@ tradeoff for a smaller, explainable model.
 The LightGBM validation AUC is optimistic because Optuna tuning and early
 stopping both use the validation split. Treat it as a development result; the
 untouched test split is reserved for the final model comparison in step 9.
+
+Both models were already well calibrated on validation (ECE below 0.008).
+Their mean PDs slightly under-predicted the 13.7% default rate; Platt
+calibration corrects the overall level to about 13.7% while preserving ranking.
+This is a small correction, mostly shifting the overall level. Platt is
+preferred unless isotonic improves 5-fold out-of-fold Brier by more than 1e-4.
+Neither model cleared that bar (gaps under 1e-5), so both use Platt, which
+preserves ranking exactly. Assess the saved calibrators on the untouched test
+split in step 9.
 
 | Model | Val AUC | Val KS | Test AUC | Test KS | Test Brier |
 |---|---|---|---|---|---|
