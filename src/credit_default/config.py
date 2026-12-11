@@ -84,6 +84,9 @@ BENCHMARK_COLS = ["grade", "sub_grade", "int_rate", "installment"]
 TARGET = "target"
 NON_FEATURE_COLS = [TARGET, "issue_date", "issue_year", "term_months", *BENCHMARK_COLS]
 
+# Excluded from model features even though they are available at origination.
+EXCLUDED_FEATURE_COLS = ["addr_state"]
+
 # Starting point for the logistic regression baseline. Edit freely.
 # Logistic baseline feature set. The challenger intentionally ignores this list
 # and uses data.split_xy(df) with every non-leakage, non-benchmark column.

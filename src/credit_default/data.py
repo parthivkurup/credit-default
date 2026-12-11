@@ -21,10 +21,14 @@ def split_xy(
     df: pd.DataFrame, features: list[str] | None = None
 ) -> tuple[pd.DataFrame, pd.Series]:
     """Return (X, y). With features=None, X is every column except the target,
-    dates and the Lending Club benchmark columns (grade, int_rate, ...)."""
+    dates, benchmark columns and configured exclusions."""
     if features is None:
-        features = [c for c in df.columns if c not in cfg.NON_FEATURE_COLS]
+        excluded = set(cfg.NON_FEATURE_COLS) | set(cfg.EXCLUDED_FEATURE_COLS)
+        features = [c for c in df.columns if c not in excluded]
     banned = set(features) & set(cfg.NON_FEATURE_COLS)
     if banned:
         raise ValueError(f"Not allowed as model features: {sorted(banned)}")
+    excluded = set(features) & set(cfg.EXCLUDED_FEATURE_COLS)
+    if excluded:
+        raise ValueError(f"Excluded from model features: {sorted(excluded)}")
     return df[features], df[cfg.TARGET]

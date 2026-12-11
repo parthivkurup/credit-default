@@ -60,8 +60,6 @@ def main() -> None:
     val_df = data.load_split("val")
     X_train, y_train = data.split_xy(train_df)
     X_val, y_val = data.split_xy(val_df)
-    X_train = X_train.drop(columns=["addr_state"])
-    X_val = X_val.drop(columns=["addr_state"])
 
     categorical_features = _categorical_columns(X_train, X_val)
     fixed_params = {

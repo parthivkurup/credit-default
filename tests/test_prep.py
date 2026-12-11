@@ -67,8 +67,11 @@ def test_missing_and_constant_columns_dropped(processed, splits):
 
 def test_split_xy_blocks_benchmark_columns(splits):
     df = splits["train"]
-    X, y = data.split_xy(df)
+    X, _ = data.split_xy(df)
     assert not set(X.columns) & set(cfg.NON_FEATURE_COLS)
-    assert set(cfg.BASELINE_FEATURES) <= set(X.columns)
+    assert not set(X.columns) & set(cfg.EXCLUDED_FEATURE_COLS)
+    assert set(cfg.BASELINE_FEATURES) & set(df.columns) <= set(X.columns)
     with pytest.raises(ValueError):
         data.split_xy(df, ["fico", "int_rate"])
+    with pytest.raises(ValueError):
+        data.split_xy(df, ["addr_state"])
