@@ -45,7 +45,7 @@ All of these are set in `src/credit_default/config.py`.
 - [x] 3. Logistic regression baseline (`baseline.py`)
 - [x] 4. LightGBM challenger with Optuna (`challenger.py`)
 - [x] 5. Calibration: reliability curve, Brier score, isotonic or Platt scaling
-- [ ] 6. Explainability: SHAP global importance and individual loans
+- [x] 6. Explainability: SHAP global importance and individual loans
 - [ ] 7. Business layer: approval cutoff, default rate and profit vs approving by grade
 - [ ] 8. Drift: PSI of scores and key features, train vs test
 - [ ] 9. Final test-set evaluation, run once
@@ -69,6 +69,35 @@ preferred unless isotonic improves 5-fold out-of-fold Brier by more than 1e-4.
 Neither model cleared that bar (gaps under 1e-5), so both use Platt, which
 preserves ranking exactly. Assess the saved calibrators on the untouched test
 split in step 9.
+
+### Explainability
+
+Native LightGBM TreeSHAP contributions add to the model's raw log-odds with a
+maximum validation-sample error of `1.2e-14`. Mean absolute SHAP and gain
+importance overlap on 11 of their top 15 features; for example,
+`num_tl_op_past_12m` ranks 10th by SHAP but 21st by gain, while `home_ownership`
+ranks 12th by SHAP and 37th by gain. Correlated credit-limit features
+(`tot_hi_cred_lim`, `total_bc_limit`, `bc_open_to_buy`) share attribution, so
+their individual ranks should not be over-interpreted. Dependence plots show
+higher FICO generally lowers risk contributions, while higher DTI, utilization,
+and recent account openings raise them; risk drops steeply with income up to
+about $100,000, then flattens. The colour for `purpose` represents an internal
+category code, not an ordered value. Bureau missingness can itself create
+contribution patterns, and SHAP is not causal.
+
+- **Case A — high-risk default (validation row 86,955; PD 51.4%, uncalibrated):** Low FICO
+  (672), modest annual income ($30,000), short installment-account history
+  (14 months), and a low total bankcard limit ($3,200) pushed the estimate up.
+  These are model contributions, not proof that any one factor caused default.
+- **Case B — low-risk miss (validation row 157,138; PD 1.0%, uncalibrated):** The model
+  assigned low risk largely because of FICO 832, $95,000 income, low DTI, and
+  substantial available credit, yet the loan defaulted ([waterfall](./reports/shap_loan_157138.png)).
+  This is the clearest example of the model's limits: an application-time
+  snapshot cannot capture every later event or circumstance.
+- **Case C — median-score repaid loan (validation row 82,955; PD 11.5%, uncalibrated):** A
+  $35,000 loan increased the estimate, while $94,000 income and the borrower's
+  account profile pulled it down. The loan was fully paid; SHAP contributions
+  describe movement in log-odds, not percentage-point changes in PD.
 
 | Model | Val AUC | Val KS | Test AUC | Test KS | Test Brier |
 |---|---|---|---|---|---|
