@@ -85,18 +85,31 @@ TARGET = "target"
 NON_FEATURE_COLS = [TARGET, "issue_date", "issue_year", "term_months", *BENCHMARK_COLS]
 
 # Starting point for the logistic regression baseline. Edit freely.
+# Logistic baseline feature set. The challenger intentionally ignores this list
+# and uses data.split_xy(df) with every non-leakage, non-benchmark column.
 BASELINE_FEATURES = [
     "fico",
     "dti",
     "annual_inc",
     "loan_amnt",
     "revol_util",
-    "emp_length_years",
-    "credit_history_months",
     "inq_last_6mths",
-    "open_acc",
     "delinq_2yrs",
-    "pub_rec",
+    "acc_now_delinq",
+    "collections_12_mths_ex_med",
+    "chargeoff_within_12_mths",
+    "revol_bal",
+    "tot_cur_bal",
+    "total_acc",
+    "total_rev_hi_lim",
+    "acc_open_past_24mths",
+    "bc_util",
+    "mo_sin_old_il_acct",
+    "mo_sin_rcnt_rev_tl_op",
+    "mths_since_recent_bc",
+    "mths_since_recent_inq",
+    "num_rev_accts",
+    "total_bal_ex_mort",
     "home_ownership",
     "purpose",
     "verification_status",

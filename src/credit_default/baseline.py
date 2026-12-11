@@ -54,7 +54,18 @@ def main() -> None:
     categorical_features = [
         column for column in X_train.columns if column not in numeric_features
     ]
-    numeric_features.remove("annual_inc")
+    log_features = [
+        "annual_inc",
+        "revol_bal",
+        "tot_coll_amt",
+        "tot_cur_bal",
+        "total_rev_hi_lim",
+        "total_bal_ex_mort",
+    ]
+    log_features = [column for column in log_features if column in X_train.columns]
+    numeric_features = [
+        column for column in numeric_features if column not in log_features
+    ]
 
     numeric_pipeline = Pipeline(
         steps=[
@@ -63,13 +74,21 @@ def main() -> None:
         ]
     )
     # annual_inc is heavily right-skewed ($7.5M outlier versus $60k median).
-    # Log1p preserves the scale-sensitive ordering while reducing influence from
-    # extreme incomes. It improves validation AUC modestly (+0.002), but is the
-    # defensible choice for a stable, approximately symmetric PD model input.
-    annual_income_pipeline = Pipeline(
+    # Log1p is monotonic, so it preserves the ranking of incomes while shrinking
+    # the spacing between extreme values. This is the defensible choice for
+    # right-skewed income and reduces outlier influence. The same treatment is
+    # applied to balance and credit-limit columns, which have similar skew.
+    log_pipeline = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
-            ("log1p", FunctionTransformer(np.log1p, validate=False)),
+            (
+                "log1p",
+                FunctionTransformer(
+                    np.log1p,
+                    validate=False,
+                    feature_names_out="one-to-one",
+                ),
+            ),
             ("scaler", StandardScaler()),
         ]
     )
@@ -83,7 +102,7 @@ def main() -> None:
     preprocessor = ColumnTransformer(
         transformers=[
             ("numeric", numeric_pipeline, numeric_features),
-            ("annual_income", annual_income_pipeline, ["annual_inc"]),
+            ("log", log_pipeline, log_features),
             ("categorical", categorical_pipeline, categorical_features),
         ]
     )
@@ -96,6 +115,16 @@ def main() -> None:
 
     pipeline.fit(X_train, y_train)
     pd_val = pipeline.predict_proba(X_val)[:, 1]
+
+    feature_names = pipeline.named_steps["preprocessor"].get_feature_names_out()
+    coefficients = pipeline.named_steps["model"].coef_[0]
+    print("Fitted coefficients:")
+    for name, coefficient in sorted(
+        zip(feature_names, coefficients),
+        key=lambda item: abs(item[1]),
+        reverse=True,
+    ):
+        print(f"  {name}: {coefficient:+.6f}")
 
     baseline_metrics = metrics.evaluate(y_val, pd_val)
     print(baseline_metrics)
