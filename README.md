@@ -1,0 +1,73 @@
+# Credit default model (Lending Club)
+
+Predict the probability that a personal loan is charged off, using only what
+was known at application time, and test whether the model ranks risk better
+than Lending Club's own grades on loans issued after the training period.
+
+Status: data pipeline done. Modelling in progress.
+
+## Setup
+
+```bash
+uv sync
+uv run pytest            # pipeline tests, no dataset needed
+```
+
+Dataset: "All Lending Club loan data" (wordsforthewise) on Kaggle. Put
+`accepted_2007_to_2018Q4.csv` (or the `.csv.gz`) in `data/raw/`, then:
+
+```bash
+uv run python -m credit_default.prep
+```
+
+This writes `train.parquet`, `val.parquet`, `test.parquet`, a queryable
+`loans.duckdb` and `prep_report.json` to `data/processed/`.
+
+## Data decisions
+
+All of these are set in `src/credit_default/config.py`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Population | Finished loans only (Fully Paid, Charged Off) | Other statuses have no outcome yet |
+| Term | 36-month loans | Data ends 2018Q4. 60-month loans issued after 2013 have not matured, and keeping only their "finished" loans over-samples early defaults |
+| Vintages | 2012 to 2015 | Latest 36-month vintages with a full outcome window |
+| Split | Train 2012-2013, validate 2014, test 2015 | Out of time. A random split overstates performance because it lets the model see the future economy |
+| Leakage | Payment, recovery, hardship, settlement and refreshed FICO columns removed | Only known after origination |
+| Benchmark | `grade`, `sub_grade`, `int_rate`, `installment` kept but not used as features | They are Lending Club's own risk estimate, which is the thing to beat |
+| Missingness | Columns over 40% null in train dropped | Measured on train only |
+
+## Roadmap
+
+- [x] 1. Data prep with leakage filter (`prep.py`)
+- [x] 2. Out-of-time split
+- [ ] 3. Logistic regression baseline (`baseline.py`)
+- [ ] 4. LightGBM challenger with Optuna (`challenger.py`)
+- [ ] 5. Calibration: reliability curve, Brier score, isotonic or Platt scaling
+- [ ] 6. Explainability: SHAP global importance and individual loans
+- [ ] 7. Business layer: approval cutoff, default rate and profit vs approving by grade
+- [ ] 8. Drift: PSI of scores and key features, train vs test
+- [ ] 9. Final test-set evaluation, run once
+
+## Results
+
+To be filled in after step 9.
+
+| Model | Val AUC | Val KS | Test AUC | Test KS | Test Brier |
+|---|---|---|---|---|---|
+| Lending Club sub_grade | | | | | |
+| Logistic regression | | | | | |
+| LightGBM | | | | | |
+
+## Layout
+
+```
+src/credit_default/
+  config.py      paths, split years, leakage list, baseline features
+  prep.py        raw CSV -> parquet splits (DuckDB)
+  data.py        load_split, split_xy
+  metrics.py     AUC, Gini, KS, PSI, Brier
+  baseline.py    step 3 (stub with spec)
+  challenger.py  step 4 (stub with spec)
+tests/           runs the pipeline on a synthetic file with the real schema quirks
+```

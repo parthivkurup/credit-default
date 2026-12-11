@@ -1,0 +1,13 @@
+# data and artefacts stay local
+data/raw/*
+data/processed/*
+models/*
+!**/.gitkeep
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store
