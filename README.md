@@ -48,7 +48,7 @@ All of these are set in `src/credit_default/config.py`.
 - [x] 6. Explainability: SHAP global importance and individual loans
 - [x] 7. Business layer: approval cutoff, default rate and profit vs approving by grade
 - [x] 8. Drift: PSI of scores and key features, train vs test
-- [ ] 9. Final test-set evaluation, run once
+- [x] 9. Final test-set evaluation, run once
 
 ## Results
 
@@ -69,7 +69,7 @@ This is a small correction, mostly shifting the overall level. Platt is
 preferred unless isotonic improves 5-fold out-of-fold Brier by more than 1e-4.
 Neither model cleared that bar (gaps under 1e-5), so both use Platt, which
 preserves ranking exactly. Assess the saved calibrators against test outcomes
-in step 9.
+in the final test results below.
 
 ### Explainability
 
@@ -133,12 +133,11 @@ potential value is in selecting better loans at a constrained approval volume,
 not in this near-all-loans threshold. The cutoff is a mechanical validation
 result, not a recommended operating policy.
 
-For step 9, use the challenger's calibrated validation PD threshold for 50%
-approval, saved as `challenger_50pct_validation_cutoff.pd_threshold` in
-`reports/business_val.json` (0.121894). Apply this same threshold to test
-scores (`PD <= threshold`); do not rerank test loans or retune the threshold to
-force 50% test approval. Report the resulting test approval rate so any
-validation-to-test drift remains visible.
+Step 9 applied the challenger's calibrated validation PD threshold for 50%
+approval, `0.121894`, from
+`challenger_50pct_validation_cutoff.pd_threshold` in
+`reports/business_val.json`. The same threshold approves 50.35% of test loans;
+the test scores were not reranked to force a 50% approval rate.
 
 These are retrospective comparisons among loans Lending Club already
 approved, so rejected-applicant outcomes and reject inference are unavailable.
@@ -171,13 +170,15 @@ vintage. Test has no such blanks, so this missingness signal does not affect
 test scores. This is a data-collection limitation, not evidence that the
 borrower mix changed.
 
-**Step 9 prediction, before test evaluation:** the 2015 default rate is 14.9%,
-up from 13.7% in validation, while mean calibrated PD on test is only 13.8%.
-I expect about 1.1 percentage points of under-prediction. Score PSI is 0.006
-and all feature PSI values are below 0.10, so the input drift checks do not
-show this worsening outcome risk. The change appears to be in outcomes not
-captured by the recorded application features; step 9 will check this
-prediction against the held-out labels. Step 8 itself read no test outcomes.
+**Step 9 prediction, recorded before test evaluation:** based on the 14.9%
+2015 default rate versus 13.7% in validation and the test mean calibrated PD
+of 13.8%, I expected about 1.1 percentage points of under-prediction. This
+was confirmed: the actual test default rate is 14.89%, versus calibrated mean
+PDs of 13.74% for baseline and 13.81% for challenger (under-predictions of
+1.15 and 1.07 points). Score PSI is only 0.006 and every feature PSI is below
+0.10, consistent with the increase in defaults coming from factors not
+captured by the recorded application features. Step 8 itself read no test
+outcomes.
 
 ### What I would do next
 
@@ -185,11 +186,31 @@ prediction against the held-out labels. Step 8 itself read no test outcomes.
   recorded, and re-evaluate the temporal split. Do not refit or recalibrate
   based on step 8 or the test evaluation.
 
+### Final test evaluation
+
+The challenger retains a test AUC edge over the baseline (0.6879 vs 0.6759)
+and Lending Club's sub-grade benchmark (0.6787). The logistic model's
+validation AUC advantage over sub-grade does not hold on test. Both calibrated
+models under-predict the test default rate; test ECE is 0.0120 for baseline
+and 0.0112 for challenger.
+
+At the 50.35% test approval rate from the fixed validation threshold,
+challenger default rate is 8.13% and net profit is $132.1M. Approving the same
+number by sub-grade gives an 8.29% default rate and $115.8M net profit.
+
+At the test grade A–C volume (84.54%), net profits are $177.7M for grade,
+$186.5M for baseline, and $189.3M for challenger. The paired 1,000-resample
+bootstrap interval for baseline minus grade is $7.00M to $10.62M; challenger
+minus baseline is $1.50M to $3.94M. At 50% volume, net profits are $115.2M,
+$127.9M, and $131.4M, respectively; the challenger-minus-baseline interval
+is $2.21M to $4.84M. These intervals condition on the trained model rankings
+and do not include model-fitting uncertainty.
+
 | Model | Val AUC | Val KS | Test AUC | Test KS | Test Brier |
 |---|---|---|---|---|---|
-| Lending Club sub_grade | 0.6596 | 0.2365 | | | |
-| Logistic regression | 0.6669 | 0.2426 | | | |
-| LightGBM | 0.6849 | 0.2712 | | | |
+| Lending Club sub_grade | 0.6596 | 0.2365 | 0.6787 | 0.2619 | — |
+| Logistic regression | 0.6669 | 0.2426 | 0.6759 | 0.2540 | 0.1207 |
+| LightGBM | 0.6849 | 0.2712 | 0.6879 | 0.2721 | 0.1196 |
 
 ## Layout
 
