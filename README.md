@@ -1,10 +1,12 @@
 # Credit default model (Lending Club)
 
-Predict the probability that a personal loan is charged off, using only what
-was known at application time, and test whether the model ranks risk better
-than Lending Club's own grades on loans issued after the training period.
+Predict the probability that a personal loan is charged off using information
+available at application time, then compare risk ranking and realized profit
+against Lending Club's grades on loans issued after the training period.
 
-Status: data pipeline done. Modelling in progress.
+**2015 test AUC:** LightGBM challenger 0.688.<br>
+**Business:** +14% net profit versus grades at the same approval rate.<br>
+**Calibration:** 1.1-point PD under-prediction; input PSI missed outcome drift.
 
 ## Setup
 
@@ -14,14 +16,22 @@ uv run pytest            # pipeline tests, no dataset needed
 ```
 
 Dataset: "All Lending Club loan data" (wordsforthewise) on Kaggle. Put
-`accepted_2007_to_2018Q4.csv` (or the `.csv.gz`) in `data/raw/`, then:
+`accepted_2007_to_2018Q4.csv` (or the `.csv.gz`) in `data/raw/`. Run these
+commands in order to prepare the data and reproduce the results:
 
 ```bash
 uv run python -m credit_default.prep
+uv run python -m credit_default.baseline
+uv run python -m credit_default.challenger
+uv run python -m credit_default.calibrate
+uv run python -m credit_default.explain
+uv run python -m credit_default.business
+uv run python -m credit_default.drift
+uv run python -m credit_default.evaluate   # run once
 ```
 
-This writes `train.parquet`, `val.parquet`, `test.parquet`, a queryable
-`loans.duckdb` and `prep_report.json` to `data/processed/`.
+The prep step writes `train.parquet`, `val.parquet`, `test.parquet`, a
+queryable `loans.duckdb` and `prep_report.json` to `data/processed/`.
 
 ## Data decisions
 
@@ -52,6 +62,51 @@ All of these are set in `src/credit_default/config.py`.
 
 ## Results
 
+### Final test evaluation
+
+| Model | Val AUC | Val KS | Test AUC | Test KS | Test Brier |
+|---|---:|---:|---:|---:|---:|
+| Lending Club sub-grade | 0.6596 | 0.2365 | 0.6787 | 0.2619 | — |
+| Logistic regression | 0.6669 | 0.2426 | 0.6759 | 0.2540 | 0.1207 |
+| LightGBM challenger | 0.6849 | 0.2712 | **0.6879** | **0.2721** | **0.1196** |
+
+| Test policy | Default rate at 50% | Net profit at 50% | Net profit at A-C volume |
+|---|---:|---:|---:|
+| Lending Club sub-grade | 8.25% | $115.2M | $177.7M |
+| Logistic baseline | 8.48% | $127.9M | $186.5M |
+| LightGBM challenger | **8.08%** | **$131.4M** | **$189.3M** |
+
+The challenger leads both alternatives on AUC and net profit at both matched
+volumes. At A-C volume (84.54% approval), default rates are 12.44% for grades,
+12.43% for baseline, and 12.18% for challenger. The 1,000-resample paired
+bootstrap intervals are $7.00M–$10.62M for baseline minus grade and
+$1.50M–$3.94M for challenger minus baseline. At 50% volume, both differences
+also have intervals above zero: $11.03M–$14.44M and $2.21M–$4.84M,
+respectively. These intervals condition on fitted model rankings.
+
+The fixed validation PD threshold of 0.121894 approves 50.35% of test loans.
+At this same volume, the challenger earns $132.1M net profit versus $115.8M
+for the grade policy (+14%); default rates are 8.13% and 8.29%.
+
+The baseline loses to sub-grade on test AUC (0.676 vs 0.679), yet earns
+$12.7M more at 50% approval despite a slightly higher default rate (8.48% vs
+8.25%). AUC measures ranking of defaults; net profit also includes interest
+received in `total_pymnt`. Grades prioritize the lowest-risk, lower-rate
+loans, while the baseline accepts slightly more risk in selecting higher-rate
+loans whose outcomes are better than their Lending Club grades imply. This is
+consistent with Lending Club pricing some loans too high relative to their
+risk, and shows why AUC alone is not the right success criterion. Lending
+Club's sub-grade AUC rose from 0.660 on validation to 0.679 on test, which
+accounts for much of the baseline's lost AUC advantage.
+
+Test default rate is 14.89%, while mean calibrated PD is 13.74% for baseline
+and 13.81% for challenger: under-predictions of 1.15 and 1.07 percentage
+points. Test Brier scores are 0.1207 and 0.1196; ECE is 0.0120 and 0.0112,
+respectively. The step-8 prediction of about 1.1 points of under-prediction
+was close.
+
+### Development results
+
 The pruned 20-feature logistic baseline reaches 0.6669 validation AUC,
 versus 0.6596 for Lending Club's `sub_grade` benchmark. The larger 48-feature
 version reaches about 0.675 AUC, so the remaining difference is an explicit
@@ -59,8 +114,8 @@ tradeoff for a smaller, explainable model.
 
 The LightGBM validation AUC is optimistic because Optuna tuning and early
 stopping both use the validation split. Treat it as a development result.
-Step 8 uses test features and scores only; test labels and outcomes are
-reserved for the final model comparison in step 9.
+Step 8 monitored test features and scores only; test labels and outcomes were
+opened only in the final evaluation.
 
 Both models were already well calibrated on validation (ECE below 0.008).
 Their mean PDs slightly under-predicted the 13.7% default rate; Platt
@@ -69,7 +124,7 @@ This is a small correction, mostly shifting the overall level. Platt is
 preferred unless isotonic improves 5-fold out-of-fold Brier by more than 1e-4.
 Neither model cleared that bar (gaps under 1e-5), so both use Platt, which
 preserves ranking exactly. Assess the saved calibrators against test outcomes
-in the final test results below.
+in the final test results above.
 
 ### Explainability
 
@@ -142,9 +197,8 @@ the test scores were not reranked to force a 50% approval rate.
 These are retrospective comparisons among loans Lending Club already
 approved, so rejected-applicant outcomes and reject inference are unavailable.
 Profit excludes time value of money and funding costs, and is not annualized.
-Validation informed model selection; treat the estimates as development
-results and reserve the 2015 test vintage (14.9% default rate) for the final
-comparison in step 9.
+Validation informed model selection, so the validation figures are development
+estimates.
 
 ### Feature and score drift
 
@@ -183,44 +237,31 @@ outcomes.
 ### What I would do next
 
 - Train only on 2012 Q4 onward, when these bureau fields were consistently
-  recorded, and re-evaluate the temporal split. Do not refit or recalibrate
-  based on step 8 or the test evaluation.
-
-### Final test evaluation
-
-The challenger retains a test AUC edge over the baseline (0.6879 vs 0.6759)
-and Lending Club's sub-grade benchmark (0.6787). The logistic model's
-validation AUC advantage over sub-grade does not hold on test. Both calibrated
-models under-predict the test default rate; test ECE is 0.0120 for baseline
-and 0.0112 for challenger.
-
-At the 50.35% test approval rate from the fixed validation threshold,
-challenger default rate is 8.13% and net profit is $132.1M. Approving the same
-number by sub-grade gives an 8.29% default rate and $115.8M net profit.
-
-At the test grade A–C volume (84.54%), net profits are $177.7M for grade,
-$186.5M for baseline, and $189.3M for challenger. The paired 1,000-resample
-bootstrap interval for baseline minus grade is $7.00M to $10.62M; challenger
-minus baseline is $1.50M to $3.94M. At 50% volume, net profits are $115.2M,
-$127.9M, and $131.4M, respectively; the challenger-minus-baseline interval
-is $2.21M to $4.84M. These intervals condition on the trained model rankings
-and do not include model-fitting uncertainty.
-
-| Model | Val AUC | Val KS | Test AUC | Test KS | Test Brier |
-|---|---|---|---|---|---|
-| Lending Club sub_grade | 0.6596 | 0.2365 | 0.6787 | 0.2619 | — |
-| Logistic regression | 0.6669 | 0.2426 | 0.6759 | 0.2540 | 0.1207 |
-| LightGBM | 0.6849 | 0.2712 | 0.6879 | 0.2721 | 0.1196 |
+  recorded, and re-evaluate the temporal split.
+- Develop a price-aware approval policy that explicitly optimizes risk-adjusted
+  returns rather than AUC alone.
+- Investigate reject inference or additional outcome data to address selection
+  bias from Lending Club's already-approved population.
+- Recalibrate the average default level on a more recent, labelled vintage to
+  address the observed calibration drift; keep this test set as evaluation
+  only.
 
 ## Layout
 
 ```
 src/credit_default/
-  config.py      paths, split years, leakage list, baseline features
-  prep.py        raw CSV -> parquet splits (DuckDB)
-  data.py        load_split, split_xy
-  metrics.py     AUC, Gini, KS, PSI, Brier
-  baseline.py    step 3 (stub with spec)
-  challenger.py  step 4 (stub with spec)
-tests/           runs the pipeline on a synthetic file with the real schema quirks
+  config.py          paths, split years, leakage list, feature lists
+  prep.py            raw CSV -> parquet splits + outcomes files (DuckDB)
+  data.py            load_split, load_outcomes, split_xy
+  metrics.py         AUC, Gini, KS, PSI, categorical PSI, Brier, ECE
+  baseline.py        step 3: logistic regression
+  challenger.py      step 4: LightGBM + Optuna
+  calibrate.py       step 5: Platt vs isotonic, out-of-fold selection
+  explain.py         step 6: TreeSHAP plots and case studies
+  business.py        step 7: policy comparison on realised cash flows
+  business_utils.py  shared policy and bootstrap helpers
+  drift.py           step 8: label-free PSI monitoring
+  evaluate.py        step 9: final test evaluation (run once)
+tests/               pipeline, metrics, calibration, business and evaluation tests
+reports/             metrics JSON and plots for every step
 ```
