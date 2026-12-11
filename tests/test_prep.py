@@ -22,6 +22,25 @@ def test_no_leakage_columns_survive(splits):
         assert "loan_status" not in df.columns
 
 
+def test_outcomes_files_join_one_to_one(processed, splits):
+    out, report = processed
+    for name, df in splits.items():
+        outcomes = data.load_outcomes(name, out)
+        assert df[cfg.ID_COL].is_unique and outcomes[cfg.ID_COL].is_unique
+        assert set(df[cfg.ID_COL]) == set(outcomes[cfg.ID_COL])
+        # cash-flow columns live only in the outcomes files
+        assert {"total_pymnt", "recoveries", "funded_amnt"} <= set(outcomes.columns)
+        assert not set(df.columns) & set(cfg.OUTCOME_COLS)
+    assert "total_pymnt" in report["outcome_columns"]
+
+
+def test_id_is_never_a_feature(splits):
+    X, _ = data.split_xy(splits["train"])
+    assert cfg.ID_COL not in X.columns
+    with pytest.raises(ValueError):
+        data.split_xy(splits["train"], [cfg.ID_COL])
+
+
 def test_splits_are_out_of_time_and_disjoint(splits):
     for name, (lo, hi) in cfg.SPLITS.items():
         years = splits[name]["issue_year"]

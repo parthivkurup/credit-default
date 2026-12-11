@@ -64,9 +64,25 @@ LEAKAGE_COLS = {
 }
 LEAKAGE_PREFIXES = ("hardship_", "settlement_")
 
+# Loan id. Kept in every split file as the join key to the outcomes files.
+# Never a feature.
+ID_COL = "id"
+
+# Realised cash flows, written to {split}_outcomes.parquet for the business
+# evaluation in step 7 ONLY. They are leakage as features, so they never
+# appear in the split files the models read.
+OUTCOME_COLS = [
+    "funded_amnt",
+    "total_pymnt",
+    "total_rec_prncp",
+    "total_rec_int",
+    "total_rec_late_fee",
+    "recoveries",
+    "collection_recovery_fee",
+]
+
 # Identifiers and free text. Not leakage, just not usable as features here.
 ID_TEXT_COLS = {
-    "id",
     "member_id",
     "url",
     "desc",
@@ -82,7 +98,14 @@ ID_TEXT_COLS = {
 BENCHMARK_COLS = ["grade", "sub_grade", "int_rate", "installment"]
 
 TARGET = "target"
-NON_FEATURE_COLS = [TARGET, "issue_date", "issue_year", "term_months", *BENCHMARK_COLS]
+NON_FEATURE_COLS = [
+    ID_COL,
+    TARGET,
+    "issue_date",
+    "issue_year",
+    "term_months",
+    *BENCHMARK_COLS,
+]
 
 # Excluded from model features even though they are available at origination.
 EXCLUDED_FEATURE_COLS = ["addr_state"]

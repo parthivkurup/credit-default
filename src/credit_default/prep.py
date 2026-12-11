@@ -2,6 +2,8 @@
 
 Run:  uv run python -m credit_default.prep
 Out:  data/processed/{train,val,test}.parquet
+      data/processed/{train,val,test}_outcomes.parquet  (realised cash flows,
+          joined on id, for step 7 evaluation only, never features)
       data/processed/loans.duckdb      (same rows, queryable with SQL)
       data/processed/prep_report.json  (row counts, default rates, dropped columns)
 """
@@ -87,6 +89,10 @@ def build(
         for c in ("int_rate", "revol_util")
         if c in schema and schema[c] == "VARCHAR"
     ]
+    # id is read as text when the file's trailing summary rows are sniffed.
+    if cfg.ID_COL not in schema:
+        raise ValueError(f"Raw file has no {cfg.ID_COL} column to join outcomes on.")
+    replaces.append(f"try_cast({_q(cfg.ID_COL)} AS BIGINT) AS {_q(cfg.ID_COL)}")
     replace_sql = f"REPLACE ({', '.join(replaces)})" if replaces else ""
 
     # 3. Derived features, all from application-time fields.
@@ -114,7 +120,7 @@ def build(
 
     con.execute(
         f"""
-        CREATE OR REPLACE TABLE loans AS
+        CREATE OR REPLACE TEMP TABLE filtered AS
         WITH base AS (
             SELECT *,
                    try_strptime(issue_d::VARCHAR, '%b-%Y')::DATE AS issue_date,
@@ -122,11 +128,40 @@ def build(
             FROM raw
             WHERE loan_status IN ('{cfg.GOOD_STATUS}', '{cfg.BAD_STATUS}')
         )
-        SELECT * EXCLUDE ({exclude}) {replace_sql},
-               {", ".join(derived)}
-        FROM base
+        SELECT * FROM base
         WHERE term_months IN ({terms_sql})
           AND year(issue_date) BETWEEN {year_lo} AND {year_hi}
+        """
+    )
+    con.execute(
+        f"""
+        CREATE OR REPLACE TABLE loans AS
+        SELECT * EXCLUDE ({exclude}) {replace_sql},
+               {", ".join(derived)}
+        FROM filtered
+        """
+    )
+    n_rows, n_ids, n_null = con.execute(
+        f"SELECT count(*), count(DISTINCT {_q(cfg.ID_COL)}), "
+        f"count(*) - count({_q(cfg.ID_COL)}) FROM loans"
+    ).fetchone()
+    if n_null or n_ids != n_rows:
+        raise ValueError(
+            f"{cfg.ID_COL} must be unique and non-null to join outcomes: "
+            f"{n_rows} rows, {n_ids} distinct, {n_null} null."
+        )
+
+    # Realised cash flows for the business evaluation only. Separate table and
+    # files, so nothing that reads the split files can use them as features.
+    outcome_cols = [c for c in cfg.OUTCOME_COLS if c in schema]
+    outcome_sql = ", ".join(f"try_cast({_q(c)} AS DOUBLE) AS {_q(c)}" for c in outcome_cols)
+    con.execute(
+        f"""
+        CREATE OR REPLACE TABLE outcomes AS
+        SELECT try_cast({_q(cfg.ID_COL)} AS BIGINT) AS {_q(cfg.ID_COL)},
+               year(issue_date) AS issue_year,
+               {outcome_sql}
+        FROM filtered
         """
     )
 
@@ -173,6 +208,11 @@ def build(
             f"COPY (SELECT {keep_sql} FROM loans WHERE {where} ORDER BY issue_date) "
             f"TO '{out_path}' (FORMAT parquet)"
         )
+        outcomes_path = str(out_dir / f"{name}_outcomes.parquet").replace("'", "''")
+        con.execute(
+            f"COPY (SELECT * EXCLUDE (issue_year) FROM outcomes WHERE {where} "
+            f"ORDER BY {_q(cfg.ID_COL)}) TO '{outcomes_path}' (FORMAT parquet)"
+        )
         rows, rate = con.execute(
             f"SELECT count(*), avg({cfg.TARGET}) FROM loans WHERE {where}"
         ).fetchone()
@@ -187,6 +227,7 @@ def build(
         "terms_months": list(terms),
         "splits": split_stats,
         "columns_kept": keep,
+        "outcome_columns": outcome_cols,
         "dropped": {
             "leakage": leakage,
             "id_or_text": id_text,

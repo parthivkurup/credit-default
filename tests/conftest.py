@@ -20,7 +20,7 @@ def raw_csv(tmp_path_factory):
     )
     fico_low = rng.integers(660, 800, n)
     df = pd.DataFrame({
-        "id": rng.integers(10**6, 10**8, n),
+        "id": rng.permutation(np.arange(10**6, 10**6 + n)),
         "member_id": np.nan,
         "loan_amnt": rng.integers(1, 35, n) * 1000,
         "funded_amnt": rng.integers(1, 35, n) * 1000,

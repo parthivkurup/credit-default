@@ -17,6 +17,15 @@ def load_split(name: str, processed_dir: Path = cfg.PROCESSED_DIR) -> pd.DataFra
     return pd.read_parquet(path)
 
 
+def load_outcomes(name: str, processed_dir: Path = cfg.PROCESSED_DIR) -> pd.DataFrame:
+    """Realised cash flows for a split, keyed by id. Evaluation only: these
+    columns are leakage and must never be passed to a model."""
+    path = processed_dir / f"{name}_outcomes.parquet"
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found. Rerun: uv run python -m credit_default.prep")
+    return pd.read_parquet(path)
+
+
 def split_xy(
     df: pd.DataFrame, features: list[str] | None = None
 ) -> tuple[pd.DataFrame, pd.Series]:
